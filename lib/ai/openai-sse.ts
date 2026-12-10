@@ -702,10 +702,16 @@ async function fetchUpstreamWithRetry(params: {
         }),
       );
 
-      // 有可用备用模型且遇到限流/高负载/网关错误（或备用模型自身 404）时立即切换，避免白等重试延迟
+      // 有可用备用模型时：遇到 429/502/504 等立即切换；503 允许主模型先退避重试 1 次再降级，避免瞬时波峰误切
+      const shouldRetryCurrentOn503 =
+        res.status === 503 &&
+        attempt < UPSTREAM_MAX_RETRIES &&
+        (modelIdx === 0 || !hasNextFallback);
+
       if (
         hasNextFallback &&
         !signal?.aborted &&
+        !shouldRetryCurrentOn503 &&
         (FALLBACK_UPSTREAM_STATUSES.has(res.status) || (modelIdx > 0 && res.status === 404))
       ) {
         onFallback?.(currentModel, candidateModels[modelIdx + 1], res.status);

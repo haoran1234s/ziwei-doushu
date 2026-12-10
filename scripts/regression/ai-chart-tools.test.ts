@@ -331,6 +331,63 @@ async function main() {
       assert.equal(reqBody.reasoning_effort, 'medium', '应向 Gemini 4 Hydrogen 透传 reasoning_effort=medium');
       assert.equal('temperature' in reqBody, false, 'Gemini 4 模型不应发送被忽略的 temperature 参数');
     }
+
+    // 8. 验证主模型首次 503 先重试 1 次而不立即降级；连续两次 503 再切备用模型
+    const retryModels: string[] = [];
+    globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      const reqBody = JSON.parse(String(init?.body ?? '{}')) as { model: string };
+      retryModels.push(reqBody.model);
+      if (retryModels.length === 1) {
+        return new Response(JSON.stringify({ error: { message: 'high demand' } }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return makeSseResponse([
+        `data: ${JSON.stringify({ choices: [{ delta: { content: 'retry-ok' } }] })}\n\n`,
+        'data: [DONE]\n\n',
+      ]);
+    }) as typeof globalThis.fetch;
+
+    const retryOkRes = await createOpenAiToolSseResponse({
+      messages: [{ role: 'user', content: '测试主模型503重试一次' }],
+      tools: [],
+      executeTool: async () => ({ content: '' }),
+    });
+    const retryOkText = await retryOkRes.text();
+    assert.deepEqual(retryModels, ['gemini-4-hydrogen', 'gemini-4-hydrogen']);
+    assert.ok(retryOkText.includes('retry-ok'));
+    assert.equal(retryOkText.includes('已自动切换至备用模型'), false);
+
+    const fallbackModelsCalled: string[] = [];
+    globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      const reqBody = JSON.parse(String(init?.body ?? '{}')) as { model: string };
+      fallbackModelsCalled.push(reqBody.model);
+      if (reqBody.model === 'gemini-4-hydrogen') {
+        return new Response(JSON.stringify({ error: { message: 'high demand' } }), {
+          status: 503,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      return makeSseResponse([
+        `data: ${JSON.stringify({ choices: [{ delta: { content: 'fallback-ok' } }] })}\n\n`,
+        'data: [DONE]\n\n',
+      ]);
+    }) as typeof globalThis.fetch;
+
+    const fallbackOkRes = await createOpenAiToolSseResponse({
+      messages: [{ role: 'user', content: '测试主模型连续两次503后降级' }],
+      tools: [],
+      executeTool: async () => ({ content: '' }),
+    });
+    const fallbackOkText = await fallbackOkRes.text();
+    assert.deepEqual(fallbackModelsCalled, [
+      'gemini-4-hydrogen',
+      'gemini-4-hydrogen',
+      'gemini-3.8-flash',
+    ]);
+    assert.ok(fallbackOkText.includes('已自动切换至备用模型（gemini-3.8-flash）'));
+    assert.ok(fallbackOkText.includes('fallback-ok'));
   } finally {
     globalThis.fetch = origFetch;
     for (const [k, v] of Object.entries(savedEnv)) {
