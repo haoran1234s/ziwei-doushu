@@ -105,6 +105,243 @@ async function main() {
   assert.ok(shichenSet.has('申时') && shichenSet.has('酉时'), '候选盘必须包含申时与酉时');
   assert.ok(compareRes.content.includes('各候选时辰核心宫位速览'));
 
+  // 5. Gemini OpenAI 兼容层多轮 Tool Calling：透传 extra_content.google.thought_signature 与无 index 并行调用
+  const { createOpenAiSseResponse, createOpenAiToolSseResponse, getAiConfig } = await import(
+    '../../lib/ai/openai-sse'
+  );
+  const encoder = new TextEncoder();
+  const makeSseResponse = (chunks: string[]) =>
+    new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          for (const chunk of chunks) {
+            controller.enqueue(encoder.encode(chunk));
+          }
+          controller.close();
+        },
+      }),
+      { status: 200, headers: { 'Content-Type': 'text/event-stream' } },
+    );
+
+  const origFetch = globalThis.fetch;
+  const savedEnv = {
+    OPENAI_API_KEY: process.env.OPENAI_API_KEY,
+    OPENAI_BASE_URL: process.env.OPENAI_BASE_URL,
+    OPENAI_MODEL: process.env.OPENAI_MODEL,
+    OPENAI_FALLBACK_MODELS: process.env.OPENAI_FALLBACK_MODELS,
+    OPENAI_REASONING_EFFORT: process.env.OPENAI_REASONING_EFFORT,
+  };
+
+  try {
+    process.env.OPENAI_API_KEY = 'test-key';
+    process.env.OPENAI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai';
+    process.env.OPENAI_MODEL = 'gemini-3.8-flash';
+    process.env.OPENAI_FALLBACK_MODELS = 'none';
+    delete process.env.OPENAI_REASONING_EFFORT;
+
+    const capturedPayloads: Array<{ messages: Array<Record<string, unknown>> }> = [];
+    const executedTools: Array<{ name: string; args: string }> = [];
+
+    globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body ?? '{}')) as {
+        messages: Array<Record<string, unknown>>;
+      };
+      capturedPayloads.push(body);
+
+      if (capturedPayloads.length === 1) {
+        // 模拟 Gemini 兼容层：省略 index 的并发 tool_calls + 首个调用带 thought_signature + 后续参数分片
+        return makeSseResponse([
+          `data: ${JSON.stringify({
+            choices: [
+              {
+                delta: {
+                  extra_content: { google: { thought_signature: 'MSG_SIG_001' } },
+                  tool_calls: [
+                    {
+                      id: 'call_gemini_1',
+                      type: 'function',
+                      function: { name: 'generate_ziwei_chart', arguments: '{"year":1995,' },
+                      extra_content: { google: { thought_signature: 'TOOL_SIG_ABC' } },
+                    },
+                  ],
+                },
+              },
+            ],
+          })}\n\n`,
+          `data: ${JSON.stringify({
+            choices: [
+              {
+                delta: {
+                  tool_calls: [
+                    {
+                      function: { arguments: '"month":5,"day":12,"shichen":"申时","gender":"male"}' },
+                      extra_content: { google: { thought_signature: '' } },
+                    },
+                    {
+                      id: 'call_gemini_2',
+                      type: 'function',
+                      function: {
+                        name: 'compare_shichen_charts',
+                        arguments: '{"year":1995,"month":5,"day":12,"shichenList":["申","酉"],"gender":"male"}',
+                      },
+                    },
+                  ],
+                },
+              },
+            ],
+          })}\n\n`,
+          'data: [DONE]\n\n',
+        ]);
+      }
+
+      return makeSseResponse([
+        `data: ${JSON.stringify({ choices: [{ delta: { content: '已完成 Gemini 双工具推演。' } }] })}\n\n`,
+        'data: [DONE]\n\n',
+      ]);
+    }) as typeof globalThis.fetch;
+
+    const sseRes = await createOpenAiToolSseResponse({
+      messages: [{ role: 'user', content: '帮我排 1995-05-12 申时男盘并对比申酉两盘' }],
+      tools: [
+        {
+          type: 'function',
+          function: { name: 'generate_ziwei_chart', description: 'test', parameters: { type: 'object' } },
+        },
+      ],
+      executeTool: async (name, args) => {
+        executedTools.push({ name, args });
+        return { content: `ok:${name}` };
+      },
+    });
+
+    const sseText = await sseRes.text();
+    assert.ok(sseText.includes('已完成 Gemini 双工具推演。'), '第二轮应正常返回最终解读文本');
+    assert.equal(capturedPayloads.length, 2, '应发起两轮上游请求');
+    assert.equal(executedTools.length, 2, '省略 index 的并行工具调用应拆分为 2 次独立执行');
+    assert.equal(executedTools[0].name, 'generate_ziwei_chart');
+    assert.equal(executedTools[1].name, 'compare_shichen_charts');
+
+    const round2Messages = capturedPayloads[1].messages;
+    const assistantMsg = round2Messages.find((m) => m.role === 'assistant') as
+      | {
+          extra_content?: { google?: { thought_signature?: string } };
+          tool_calls?: Array<{
+            id: string;
+            extra_content?: { google?: { thought_signature?: string } };
+          }>;
+        }
+      | undefined;
+
+    assert.ok(assistantMsg, '第二轮请求必须包含上一轮 assistant tool_calls 消息');
+    assert.equal(
+      assistantMsg.extra_content?.google?.thought_signature,
+      'MSG_SIG_001',
+      '消息级 extra_content 必须原样回传',
+    );
+    assert.equal(assistantMsg.tool_calls?.length, 2);
+    assert.equal(
+      assistantMsg.tool_calls?.[0]?.extra_content?.google?.thought_signature,
+      'TOOL_SIG_ABC',
+      '工具调用级 thought_signature 必须原样回传且不被后续空分片覆盖',
+    );
+    assert.equal(
+      'extra_content' in (assistantMsg.tool_calls?.[1] ?? {}),
+      false,
+      '未返回 extra_content 的调用不应强行附加空字段',
+    );
+
+    // 6. 验证第二轮若返回 thought_signature 相关 400 错误时，不会误触发降级重试
+    let roundFailCalls = 0;
+    globalThis.fetch = (async () => {
+      roundFailCalls++;
+      if (roundFailCalls === 1) {
+        return makeSseResponse([
+          `data: ${JSON.stringify({
+            choices: [
+              {
+                delta: {
+                  tool_calls: [
+                    {
+                      index: 0,
+                      id: 'call_sig_err',
+                      type: 'function',
+                      function: { name: 'generate_ziwei_chart', arguments: '{}' },
+                    },
+                  ],
+                },
+              },
+            ],
+          })}\n\n`,
+          'data: [DONE]\n\n',
+        ]);
+      }
+      return new Response(
+        JSON.stringify({
+          error: { message: 'Function call is missing a thought_signature in functionCall parts.' },
+        }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } },
+      );
+    }) as typeof globalThis.fetch;
+
+    const errRes = await createOpenAiToolSseResponse({
+      messages: [{ role: 'user', content: '测试签名错误不误降级' }],
+      tools: [
+        {
+          type: 'function',
+          function: { name: 'generate_ziwei_chart', description: 'test', parameters: { type: 'object' } },
+        },
+      ],
+      executeTool: async () => ({ content: 'ok' }),
+    });
+    const errSseText = await errRes.text();
+    assert.equal(roundFailCalls, 2, '第二轮 400 不应被误判为不支持 tools 而发起第三次无工具重试');
+    assert.ok(errSseText.includes('thought_signature'), '应把真实上游错误透传给前端');
+
+    // 7. Gemini 4 Hydrogen + reasoning_effort=medium：透传 reasoning_effort 且省略 temperature，并支持默认兜底
+    process.env.OPENAI_MODEL = 'gemini-4-hydrogen';
+    process.env.OPENAI_REASONING_EFFORT = 'medium';
+    delete process.env.OPENAI_FALLBACK_MODELS;
+
+    const cfg = getAiConfig();
+    assert.equal(cfg.model, 'gemini-4-hydrogen');
+    assert.equal(cfg.reasoningEffort, 'medium');
+    assert.deepEqual(cfg.fallbackModels, ['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+
+    const hydrogenRequests: Array<Record<string, unknown>> = [];
+    globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+      hydrogenRequests.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
+      return makeSseResponse([
+        `data: ${JSON.stringify({ choices: [{ delta: { content: 'ok' } }] })}\n\n`,
+        'data: [DONE]\n\n',
+      ]);
+    }) as typeof globalThis.fetch;
+
+    const sseOnlyRes = await createOpenAiSseResponse([{ role: 'user', content: '合盘测试' }]);
+    assert.ok((await sseOnlyRes.text()).includes('ok'));
+    const toolSseRes = await createOpenAiToolSseResponse({
+      messages: [{ role: 'user', content: '单盘测试' }],
+      tools: [],
+      executeTool: async () => ({ content: '' }),
+    });
+    assert.ok((await toolSseRes.text()).includes('ok'));
+
+    assert.equal(hydrogenRequests.length, 2);
+    for (const reqBody of hydrogenRequests) {
+      assert.equal(reqBody.model, 'gemini-4-hydrogen');
+      assert.equal(reqBody.reasoning_effort, 'medium', '应向 Gemini 4 Hydrogen 透传 reasoning_effort=medium');
+      assert.equal('temperature' in reqBody, false, 'Gemini 4 模型不应发送被忽略的 temperature 参数');
+    }
+  } finally {
+    globalThis.fetch = origFetch;
+    for (const [k, v] of Object.entries(savedEnv)) {
+      if (v === undefined) {
+        delete process.env[k];
+      } else {
+        process.env[k] = v;
+      }
+    }
+  }
+
   console.log('✓ AI 排盘与多时辰定盘工具回归测试全部通过');
 }
 

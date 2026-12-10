@@ -3,6 +3,14 @@ import { BRANCHES, SHICHEN, STEMS } from '@/lib/ziwei/constants';
 import { detectPatterns } from '@/lib/ziwei/patterns';
 import type { Palace, Star, ZiweiChart } from '@/lib/ziwei/types';
 
+export interface ExtraContentPayload {
+  google?: {
+    thought_signature?: string;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
 export interface OpenAiToolCall {
   id: string;
   type: 'function';
@@ -10,6 +18,8 @@ export interface OpenAiToolCall {
     name: string;
     arguments: string;
   };
+  /** 透传上游扩展字段（如 Gemini OpenAI 兼容层的 google.thought_signature） */
+  extra_content?: ExtraContentPayload;
 }
 
 export interface ChatMessage {
@@ -18,6 +28,8 @@ export interface ChatMessage {
   tool_calls?: OpenAiToolCall[];
   tool_call_id?: string;
   name?: string;
+  /** 透传消息级扩展字段（如部分 Gemini 响应挂载在 delta/message 上的 extra_content） */
+  extra_content?: ExtraContentPayload;
 }
 
 export interface OpenAiToolDefinition {
@@ -53,11 +65,31 @@ export interface OpenAiToolSseOptions {
   parseThinkingTags?: boolean;
 }
 
+export type ReasoningEffortLevel = 'none' | 'minimal' | 'low' | 'medium' | 'high' | 'xhigh';
+
+const VALID_REASONING_EFFORTS = new Set<string>([
+  'none',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh',
+]);
+
 interface AiConfig {
   apiKey: string;
   baseUrl: string;
   model: string;
   fallbackModels: string[];
+  reasoningEffort?: ReasoningEffortLevel;
+}
+
+function resolveReasoningEffort(): ReasoningEffortLevel | undefined {
+  const raw = process.env.OPENAI_REASONING_EFFORT?.trim().toLowerCase() ?? '';
+  if (!raw || /^(default|auto|unset)$/i.test(raw)) {
+    return undefined;
+  }
+  return VALID_REASONING_EFFORTS.has(raw) ? (raw as ReasoningEffortLevel) : undefined;
 }
 
 function resolveFallbackModels(baseUrl: string, primaryModel: string): string[] {
@@ -77,8 +109,11 @@ function resolveFallbackModels(baseUrl: string, primaryModel: string): string[] 
     return list;
   }
 
-  // Google AI Studio 免费层高峰期高负载自动兜底
+  // Google AI Studio 高负载自动兜底
   if (baseUrl.includes('generativelanguage.googleapis.com')) {
+    if (/^gemini-4-hydrogen/i.test(primaryModel)) {
+      return ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+    }
     if (/^gemini-3\.8/i.test(primaryModel)) {
       return ['gemini-3.6-flash', 'gemini-3.5-flash-lite'];
     }
@@ -114,6 +149,7 @@ export function getAiConfig(): AiConfig {
     baseUrl,
     model,
     fallbackModels: resolveFallbackModels(baseUrl, model),
+    reasoningEffort: resolveReasoningEffort(),
   };
 }
 
@@ -228,6 +264,7 @@ interface StreamDeltaToolCall {
     name?: string;
     arguments?: string;
   };
+  extra_content?: ExtraContentPayload;
 }
 
 interface StreamChunkPayload {
@@ -237,8 +274,51 @@ interface StreamChunkPayload {
       reasoning_content?: string | null;
       reasoning?: string | null;
       tool_calls?: StreamDeltaToolCall[];
+      extra_content?: ExtraContentPayload;
     };
   }>;
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * 合并流式分片中的 extra_content，保留 Gemini thought_signature 等嵌套扩展字段并避免被空分片覆盖。
+ */
+function mergeExtraContent(
+  existing: ExtraContentPayload | undefined,
+  incoming: ExtraContentPayload | undefined,
+): ExtraContentPayload | undefined {
+  if (!isPlainRecord(incoming)) {
+    return existing;
+  }
+
+  const merged: ExtraContentPayload = existing ? { ...existing } : {};
+  for (const [key, value] of Object.entries(incoming)) {
+    if (value === undefined) continue;
+    if (key === 'google' && isPlainRecord(value)) {
+      const prevGoogle = isPlainRecord(merged.google) ? merged.google : {};
+      const nextGoogle: Record<string, unknown> = { ...prevGoogle };
+      for (const [gKey, gVal] of Object.entries(value)) {
+        if (gVal === undefined) continue;
+        if (
+          gKey === 'thought_signature' &&
+          gVal === '' &&
+          typeof prevGoogle.thought_signature === 'string' &&
+          prevGoogle.thought_signature.length > 0
+        ) {
+          continue;
+        }
+        nextGoogle[gKey] = gVal;
+      }
+      merged.google = nextGoogle as ExtraContentPayload['google'];
+    } else {
+      merged[key] = value;
+    }
+  }
+
+  return Object.keys(merged).length > 0 ? merged : existing;
 }
 
 function extractReasoningDelta(delta?: {
@@ -378,6 +458,7 @@ function createThinkingTagParser(
 
 function isToolsUnsupportedError(status: number, errText: string): boolean {
   if (status !== 400 && status !== 422) return false;
+  if (/thought_signature/i.test(errText)) return false;
   return /tool|function|tool_choice/i.test(errText);
 }
 
@@ -512,6 +593,34 @@ async function fetchOnceWithOptionalHeaderTimeout(
   }
 }
 
+/**
+ * 按当前候选模型组装请求体（为 Gemini 4 省略被忽略的 temperature，并按模型能力透传 reasoning_effort）。
+ */
+function buildModelRequestBody(
+  payload: Record<string, unknown>,
+  currentModel: string,
+  reasoningEffort?: ReasoningEffortLevel,
+): Record<string, unknown> {
+  const body: Record<string, unknown> = { ...payload, model: currentModel };
+  const isGemini4 = /^gemini-4/i.test(currentModel);
+
+  if (isGemini4) {
+    delete body.temperature;
+  }
+
+  if (reasoningEffort) {
+    let effort: ReasoningEffortLevel = reasoningEffort;
+    if (isGemini4 && (effort === 'none' || effort === 'minimal')) {
+      effort = 'low';
+    } else if (!isGemini4 && effort === 'xhigh') {
+      effort = 'high';
+    }
+    body.reasoning_effort = effort;
+  }
+
+  return body;
+}
+
 async function fetchUpstreamWithRetry(params: {
   url: string;
   apiKey: string;
@@ -520,9 +629,10 @@ async function fetchUpstreamWithRetry(params: {
   route: string;
   model: string;
   fallbackModels?: string[];
+  reasoningEffort?: ReasoningEffortLevel;
   onFallback?: (fromModel: string, toModel: string, status: number) => void;
 }): Promise<UpstreamFetchResult> {
-  const { url, apiKey, payload, signal, route, model, fallbackModels, onFallback } = params;
+  const { url, apiKey, payload, signal, route, model, fallbackModels, reasoningEffort, onFallback } = params;
   const candidateModels = [model, ...(fallbackModels ?? []).filter((m) => m && m !== model)];
 
   for (let modelIdx = 0; modelIdx < candidateModels.length; modelIdx++) {
@@ -541,7 +651,7 @@ async function fetchUpstreamWithRetry(params: {
               'Content-Type': 'application/json',
               Authorization: `Bearer ${apiKey}`,
             },
-            body: JSON.stringify({ ...payload, model: currentModel }),
+            body: JSON.stringify(buildModelRequestBody(payload, currentModel, reasoningEffort)),
           },
           signal,
           hasNextFallback ? FALLBACK_HEADER_TIMEOUT_MS : undefined,
@@ -629,7 +739,7 @@ export async function createOpenAiSseResponse(
   messages: ChatMessage[],
   signal?: AbortSignal,
 ): Promise<Response> {
-  const { apiKey, baseUrl, model, fallbackModels } = getAiConfig();
+  const { apiKey, baseUrl, model, fallbackModels, reasoningEffort } = getAiConfig();
   if (!apiKey) {
     return Response.json(
       { error: '未配置 OPENAI_API_KEY（请检查 .env.local）' },
@@ -650,6 +760,7 @@ export async function createOpenAiSseResponse(
     route: 'sse',
     model,
     fallbackModels,
+    reasoningEffort,
   });
 
   if (!upstreamRes.ok || !upstreamRes.body) {
@@ -766,7 +877,7 @@ export async function createOpenAiSseResponse(
 export async function createOpenAiToolSseResponse(
   options: OpenAiToolSseOptions,
 ): Promise<Response> {
-  const { apiKey, baseUrl, model, fallbackModels } = getAiConfig();
+  const { apiKey, baseUrl, model, fallbackModels, reasoningEffort } = getAiConfig();
   if (!apiKey) {
     return Response.json(
       { error: '未配置 OPENAI_API_KEY（请检查 .env.local）' },
@@ -811,6 +922,7 @@ export async function createOpenAiToolSseResponse(
       route: 'tool-sse',
       model: currentModel,
       fallbackModels: remainingFallbacks,
+      reasoningEffort,
       onFallback,
     });
   };
@@ -859,9 +971,9 @@ export async function createOpenAiToolSseResponse(
           );
           activeModel = result.usedModel;
 
-          // 若网关不支持 tools/function calling，自动降级为普通流式对话
+          // 仅在首轮且网关明确不支持 tools/function calling 时，自动降级为普通流式对话
           if (!result.res.ok && useToolsThisRound) {
-            if (isToolsUnsupportedError(result.res.status, result.errText)) {
+            if (round === 0 && isToolsUnsupportedError(result.res.status, result.errText)) {
               allowTools = false;
               const nextIdx = allModels.indexOf(activeModel);
               const nextFallbacks = nextIdx >= 0 ? allModels.slice(nextIdx + 1) : [];
@@ -894,7 +1006,57 @@ export async function createOpenAiToolSseResponse(
           let roundText = '';
           let roundHasReasoning = false;
           let emittedNativeThinkingStatus = false;
+          let roundExtraContent: ExtraContentPayload | undefined;
           const toolCallMap = new Map<number, OpenAiToolCall>();
+          const toolCallIdToIndex = new Map<string, number>();
+          let nextToolCallIndex = 0;
+          let lastToolCallIndex: number | null = null;
+
+          const resolveToolCallIndex = (tc: StreamDeltaToolCall, batchLength: number): number => {
+            if (tc.id && toolCallIdToIndex.has(tc.id)) {
+              const mapped = toolCallIdToIndex.get(tc.id)!;
+              lastToolCallIndex = mapped;
+              return mapped;
+            }
+
+            let idx: number;
+            if (typeof tc.index === 'number') {
+              const existingAtIdx = toolCallMap.get(tc.index);
+              // 兼容部分上游（如 Gemini 兼容层）并行工具调用复用 index=0 但 id 不同的情况
+              if (
+                tc.id &&
+                existingAtIdx &&
+                toolCallIdToIndex.has(existingAtIdx.id) &&
+                existingAtIdx.id !== tc.id
+              ) {
+                idx = nextToolCallIndex++;
+              } else {
+                idx = tc.index;
+                if (idx >= nextToolCallIndex) {
+                  nextToolCallIndex = idx + 1;
+                }
+              }
+            } else if (tc.id) {
+              // 兼容上游流式分片省略 index 的情况，按唯一 id 顺次分配槽位
+              idx = nextToolCallIndex++;
+            } else if (tc.function?.name && lastToolCallIndex !== null) {
+              const lastCall = toolCallMap.get(lastToolCallIndex);
+              const isNewCall =
+                batchLength > 1 ||
+                (Boolean(lastCall?.function.name) && Boolean(lastCall?.function.arguments));
+              idx = isNewCall ? nextToolCallIndex++ : lastToolCallIndex;
+            } else if (lastToolCallIndex !== null) {
+              idx = lastToolCallIndex;
+            } else {
+              idx = nextToolCallIndex++;
+            }
+
+            if (tc.id) {
+              toolCallIdToIndex.set(tc.id, idx);
+            }
+            lastToolCallIndex = idx;
+            return idx;
+          };
 
           const pushReasoningChunk = (chunk: string) => {
             if (!chunk) return;
@@ -947,9 +1109,13 @@ export async function createOpenAiToolSseResponse(
                 }
               }
 
+              if (delta.extra_content) {
+                roundExtraContent = mergeExtraContent(roundExtraContent, delta.extra_content);
+              }
+
               if (Array.isArray(delta.tool_calls)) {
                 for (const tc of delta.tool_calls) {
-                  const idx = typeof tc.index === 'number' ? tc.index : 0;
+                  const idx = resolveToolCallIndex(tc, delta.tool_calls.length);
                   const existing = toolCallMap.get(idx) ?? {
                     id: tc.id || `call_${round}_${idx}`,
                     type: 'function' as const,
@@ -958,6 +1124,12 @@ export async function createOpenAiToolSseResponse(
                   if (tc.id) existing.id = tc.id;
                   if (tc.function?.name) existing.function.name += tc.function.name;
                   if (tc.function?.arguments) existing.function.arguments += tc.function.arguments;
+                  if (tc.extra_content) {
+                    existing.extra_content = mergeExtraContent(
+                      existing.extra_content,
+                      tc.extra_content,
+                    );
+                  }
                   toolCallMap.set(idx, existing);
                 }
               }
@@ -997,11 +1169,15 @@ export async function createOpenAiToolSseResponse(
 
           emitEvent({ status: buildToolStatusMessage(collectedCalls) });
 
-          workingMessages.push({
+          const assistantToolMessage: ChatMessage = {
             role: 'assistant',
             content: roundText || null,
             tool_calls: collectedCalls,
-          });
+          };
+          if (roundExtraContent) {
+            assistantToolMessage.extra_content = roundExtraContent;
+          }
+          workingMessages.push(assistantToolMessage);
 
           const roundCharts: ToolGeneratedChart[] = [];
           for (const call of collectedCalls) {
