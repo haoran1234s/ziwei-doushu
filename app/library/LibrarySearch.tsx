@@ -32,8 +32,8 @@ export default function LibrarySearch() {
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onKeyDown={e => e.key === 'Enter' && submit()}
-        placeholder="搜索古籍原文，如：七杀朝斗 / 双禄朝垣 / 化忌 / 命宫"
-        className="flex-1 bg-transparent border-none outline-none px-4 py-2.5 text-sm"
+        placeholder="搜古籍（如：七杀朝斗）"
+        className="flex-1 min-w-0 bg-transparent border-none outline-none px-3.5 sm:px-4 py-2.5 min-h-[44px] text-base sm:text-sm"
         style={{ color: 'var(--tx-0)' }}
       />
       <motion.button
@@ -41,8 +41,17 @@ export default function LibrarySearch() {
         whileTap={isPending || !q.trim() ? {} : { scale: 0.96 }}
         onClick={submit}
         disabled={isPending || !q.trim()}
-        className="btn-primary rounded-xl px-6 py-2.5 text-xs"
-        style={{ opacity: q.trim() ? 1 : 0.45, cursor: q.trim() ? 'pointer' : 'not-allowed' }}
+        className="btn-primary rounded-xl px-4 sm:px-6 py-2.5 min-h-[44px] text-xs shrink-0 whitespace-nowrap"
+        style={
+          q.trim()
+            ? { cursor: 'pointer' }
+            : {
+                background: 'var(--bg-2)',
+                color: 'var(--tx-2)',
+                borderColor: 'var(--bdr-med)',
+                cursor: 'not-allowed',
+              }
+        }
       >
         {isPending ? '检索中…' : '检索原典'}
       </motion.button>

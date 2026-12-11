@@ -106,19 +106,24 @@ export default function ShareCardCanvas({
             background: palette.sealBg,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
             color: palette.sealTx, fontSize: '15px', fontWeight: 700,
-          }}>紫</div>
+          }}>司</div>
           <div>
             <div style={{ fontSize: '15px', color: palette.tx0, fontWeight: 600, letterSpacing: '0.14em', lineHeight: 1.2 }}>
-              {displayName}紫微命盘藏书卡
+              {displayName}司天星历藏书卡
             </div>
             <div style={{ fontSize: '9px', color: palette.ac, letterSpacing: '0.2em', marginTop: '2px' }}>
-              ZIWEI OBSERVATORY · 倪海厦正宗体系
+              SITIAN OBSERVATORY · 倪海厦正宗体系
             </div>
           </div>
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end' }}>
           <div style={{ fontSize: '10px', color: palette.tx2, letterSpacing: '0.05em' }}>
-            {birth.year}年{birth.month}月{birth.day}日 · {birth.hour.padStart(2, '0')}:{birth.minute.padStart(2, '0')} · {birth.gender === 'male' ? '男命' : '女命'}
+            {birth.year}年{birth.month}月{birth.day}日 ·{' '}
+            {birth.hour !== '' && birth.minute !== ''
+              ? `${birth.hour.padStart(2, '0')}:${birth.minute.padStart(2, '0')}`
+              : `${BRANCH_NAMES[chart.birthInfo.hour] || '子'}时`}
+            {' · '}
+            {birth.gender === 'male' ? '男命' : '女命'}
             {birth.city && ` · ${birth.city}`}
           </div>
           <div style={{ fontSize: '8px', color: palette.ac, letterSpacing: '0.08em', marginTop: '2px' }}>
@@ -183,8 +188,8 @@ export default function ShareCardCanvas({
             border: `0.5px dashed ${palette.border}`,
             borderRadius: '6px',
           }}>
-            <div style={{ fontSize: '8px', color: palette.ac, letterSpacing: '0.2em', marginBottom: '3px' }}>OBSERVATORY</div>
-            <div style={{ fontSize: '13px', color: palette.tx0, fontWeight: 600, letterSpacing: '0.12em' }}>紫微斗数</div>
+            <div style={{ fontSize: '8px', color: palette.ac, letterSpacing: '0.2em', marginBottom: '3px' }}>SITIAN</div>
+            <div style={{ fontSize: '13px', color: palette.tx0, fontWeight: 600, letterSpacing: '0.12em' }}>司天星历</div>
             <div style={{ fontSize: '10px', color: palette.tx2, marginTop: '5px' }}>命 {mingBranchName} · 身 {shenBranchName}</div>
             <div style={{ fontSize: '10px', color: palette.ac, marginTop: '3px', fontWeight: 600 }}>{chart.wuxingJuName}</div>
           </div>
@@ -229,10 +234,10 @@ export default function ShareCardCanvas({
               borderRadius: '8px',
             }}>
               <div style={{ fontSize: '11px', color: palette.tx0, fontWeight: 600, letterSpacing: '0.08em' }}>
-                紫微为门 · 天地人为路
+                星象为门 · 天地人为路
               </div>
               <div style={{ fontSize: '10px', color: palette.ac, marginTop: '3px', letterSpacing: '0.06em' }}>
-                倪海厦《天纪》三合正宗体系 · 观星阁藏书卡
+                倪海厦《天纪》三合正宗体系 · 司天台藏书卡
               </div>
             </div>
           </div>
@@ -252,6 +257,18 @@ export async function captureShareCard(): Promise<string | null> {
       useCORS: true,
       backgroundColor: null,
       logging: false,
+      onclone: (clonedDoc) => {
+        const frame = clonedDoc.getElementById('share-card-preview-frame');
+        if (frame) {
+          frame.style.width = '680px';
+          frame.style.height = '420px';
+          frame.style.overflow = 'visible';
+        }
+        const wrap = clonedDoc.getElementById('share-card-scale-wrap');
+        if (wrap) {
+          wrap.style.transform = 'none';
+        }
+      },
     });
     return canvas.toDataURL('image/png');
   } catch (e) {

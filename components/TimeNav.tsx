@@ -111,7 +111,7 @@ export default function TimeNav({
         </TabButton>
 
         <div
-          className="relative flex-1 flex items-center justify-center rounded-lg py-1.5 px-2 gap-1 transition-colors duration-200"
+          className="relative flex-[1.35] sm:flex-1 flex items-center justify-center rounded-lg py-1 px-1.5 sm:px-2 gap-1 min-h-[42px] sm:min-h-[36px] transition-colors duration-200"
           style={{
             border: `1px solid ${view === 'liunian' ? 'var(--ac-bdr)' : 'transparent'}`,
           }}
@@ -127,7 +127,7 @@ export default function TimeNav({
           <button
             type="button"
             onClick={() => onViewChange('liunian')}
-            className="relative z-10 text-xs font-medium flex-1 text-center cursor-pointer"
+            className="relative z-10 text-xs font-medium px-1 sm:flex-1 text-center cursor-pointer whitespace-nowrap"
             style={{ color: view === 'liunian' ? 'var(--ac)' : 'var(--tx-2)' }}
           >
             流年
@@ -137,8 +137,8 @@ export default function TimeNav({
               type="button"
               whileTap={{ scale: 0.85 }}
               onClick={e => { e.stopPropagation(); changeYear(liunianYear - 1); }}
-              className="text-xs w-5 h-5 flex items-center justify-center rounded hover:bg-[var(--ac-bg)] transition-colors"
-              style={{ color: 'var(--tx-2)' }}
+              className="text-sm sm:text-xs w-8 h-8 sm:w-6 sm:h-6 flex items-center justify-center rounded-md hover:bg-[var(--ac-bg)] active:bg-[var(--ac-bg)] transition-colors"
+              style={{ color: 'var(--tx-1)' }}
               aria-label="上一年"
             >
               ‹
@@ -151,8 +151,8 @@ export default function TimeNav({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -yearDir * 8 }}
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="text-xs inline-block cursor-pointer"
-                  style={{ color: view === 'liunian' ? 'var(--ac)' : 'var(--tx-2)' }}
+                  className="text-xs inline-block cursor-pointer font-medium"
+                  style={{ color: view === 'liunian' ? 'var(--ac)' : 'var(--tx-1)' }}
                   onClick={() => onViewChange('liunian')}
                 >
                   {liunianYear}
@@ -163,8 +163,8 @@ export default function TimeNav({
               type="button"
               whileTap={{ scale: 0.85 }}
               onClick={e => { e.stopPropagation(); changeYear(liunianYear + 1); }}
-              className="text-xs w-5 h-5 flex items-center justify-center rounded hover:bg-[var(--ac-bg)] transition-colors"
-              style={{ color: 'var(--tx-2)' }}
+              className="text-sm sm:text-xs w-8 h-8 sm:w-6 sm:h-6 flex items-center justify-center rounded-md hover:bg-[var(--ac-bg)] active:bg-[var(--ac-bg)] transition-colors"
+              style={{ color: 'var(--tx-1)' }}
               aria-label="下一年"
             >
               ›
@@ -181,7 +181,7 @@ export default function TimeNav({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-2 flex items-center gap-1 overflow-x-auto pb-1"
+            className="mt-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar snap-x snap-mandatory pb-1"
           >
             {chart.daXians.slice(0, 10).map((dx, idx) => {
               const active = idx === effectiveDxIndex;
@@ -190,14 +190,13 @@ export default function TimeNav({
                 <motion.button
                   key={`${dx.palaceBranch}-${dx.startAge}`}
                   type="button"
-                  whileHover={{ y: -1 }}
                   whileTap={{ scale: 0.96 }}
                   onClick={() => onDaXianChange?.(idx)}
-                  className="relative px-2 py-1 rounded-lg text-[10px] font-mono-num whitespace-nowrap transition-colors"
+                  className="relative snap-start min-h-[38px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-lg text-xs sm:text-[11px] font-mono-num whitespace-nowrap transition-colors"
                   style={{
                     background: 'var(--bg-1)',
                     border: `1px solid ${active ? 'var(--ac)' : 'var(--bdr)'}`,
-                    color: active ? 'var(--ac-dim)' : 'var(--tx-3)',
+                    color: active ? 'var(--ac-dim)' : 'var(--tx-2)',
                   }}
                 >
                   {active && (
@@ -267,7 +266,7 @@ function TabButton({
       type="button"
       onClick={onClick}
       whileTap={{ scale: 0.97 }}
-      className="relative flex-1 py-1.5 text-xs font-medium rounded-lg transition-colors duration-200 cursor-pointer"
+      className="relative flex-1 min-h-[42px] sm:min-h-[36px] py-2 sm:py-1.5 text-xs font-medium rounded-lg transition-colors duration-200 cursor-pointer whitespace-nowrap"
       style={{
         color: active ? 'var(--ac)' : 'var(--tx-2)',
         border: `1px solid ${active ? 'var(--ac-bdr)' : 'transparent'}`,

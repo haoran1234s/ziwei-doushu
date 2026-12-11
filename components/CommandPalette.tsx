@@ -35,8 +35,8 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
       {
         id: 'nav-chart',
         category: '导航',
-        title: '立即排盘 · 观星工作台',
-        subtitle: '输入出生时间，真太阳时校准生成紫微命盘与 3D 天盘仪',
+        title: '立即排盘 · 司天工作台',
+        subtitle: '输入出生时间，真太阳时校准生成十二宫星盘与 3D 司天星盘仪',
         href: '/chart',
         keywords: '排盘 起盘 命盘 chart',
       },
@@ -122,7 +122,13 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
     if (open) {
       setQuery('');
       setActiveIndex(0);
-      setTimeout(() => inputRef.current?.focus(), 30);
+      const prevOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+      const timer = setTimeout(() => inputRef.current?.focus(), 40);
+      return () => {
+        clearTimeout(timer);
+        document.body.style.overflow = prevOverflow;
+      };
     }
   }, [open]);
 
@@ -162,27 +168,27 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: MOTION.easeOutQuart }}
-          className="fixed inset-0 z-[120] flex items-start justify-center pt-[12vh] px-4"
+          className="fixed inset-0 z-[120] flex items-start justify-center px-3 sm:px-4 pt-[max(14px,var(--safe-top))] sm:pt-[12vh]"
           style={{ background: 'rgba(4, 7, 13, 0.72)', backdropFilter: 'blur(8px)' }}
           onClick={onClose}
           role="dialog"
           aria-modal="true"
-          aria-label="紫微星曜与古籍速查"
+          aria-label="司天台星曜与古籍速查"
         >
           <motion.div
             initial={{ opacity: 0, y: -14, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -10, scale: 0.97 }}
             transition={{ duration: 0.26, ease: MOTION.easeOutExpo }}
-            className="w-full max-w-xl rounded-2xl overflow-hidden card-glass"
+            className="w-full max-w-xl rounded-2xl overflow-hidden card-glass flex flex-col max-h-[82dvh] sm:max-h-[76vh]"
             style={{ border: '1px solid var(--bdr-heavy)', boxShadow: 'var(--sh-lg)' }}
             onClick={(e) => e.stopPropagation()}
           >
             <div
-              className="flex items-center gap-3 px-4 py-3.5"
+              className="flex items-center gap-2.5 sm:gap-3 px-3.5 sm:px-4 py-3 shrink-0"
               style={{ borderBottom: '1px solid var(--bdr)' }}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" style={{ color: 'var(--ac)' }}>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0" style={{ color: 'var(--ac)' }} aria-hidden="true">
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-3.5-3.5" />
               </svg>
@@ -190,35 +196,43 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
                 ref={inputRef}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="速查十四主星、古籍篇章或跳转页面（如：紫微、骨髓赋、合盘）..."
-                className="flex-1 bg-transparent outline-none text-sm"
+                placeholder="速查主星、古籍或页面（如：紫微、骨髓赋）"
+                className="flex-1 min-w-0 bg-transparent outline-none text-base sm:text-sm min-h-[36px]"
                 style={{ color: 'var(--tx-0)' }}
               />
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.95 }}
-                onClick={() => {
-                  if (query.trim()) {
+              {query.trim() && (
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => {
                     onClose();
                     router.push(`/library/search?q=${encodeURIComponent(query.trim())}`);
-                  } else {
-                    onClose();
-                  }
-                }}
-                className="text-[11px] font-mono-num px-2 py-1 rounded border transition-colors hover:border-[var(--ac)]"
-                style={{ color: 'var(--tx-3)', borderColor: 'var(--bdr-med)' }}
+                  }}
+                  className="text-xs font-mono-num px-3 min-h-[40px] rounded-lg border shrink-0 transition-colors hover:border-[var(--ac)] active:bg-[var(--ac-bg)]"
+                  style={{ color: 'var(--ac)', borderColor: 'var(--ac-bdr)', background: 'var(--ac-bg)' }}
+                >
+                  搜古籍
+                </motion.button>
+              )}
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.92 }}
+                onClick={onClose}
+                className="w-10 h-10 rounded-full border shrink-0 flex items-center justify-center text-base leading-none transition-colors hover:border-[var(--ac)] active:bg-[var(--ac-bg)]"
+                style={{ color: 'var(--tx-1)', borderColor: 'var(--bdr-med)', background: 'var(--bg-1)' }}
+                aria-label="关闭速查"
               >
-                {query.trim() ? '搜古籍 ↵' : 'ESC'}
+                ×
               </motion.button>
             </div>
 
-            <div className="max-h-[56vh] overflow-y-auto p-2 space-y-1">
+            <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-2 space-y-1">
               {filtered.length === 0 ? (
                 <motion.div
                   initial={{ opacity: 0, y: 6 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.2 }}
-                  className="py-10 text-center space-y-2"
+                  className="py-10 text-center space-y-3"
                 >
                   <p className="text-sm" style={{ color: 'var(--tx-2)' }}>
                     未找到「{query}」的直达条目
@@ -230,7 +244,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
                       onClose();
                       router.push(`/library/search?q=${encodeURIComponent(query.trim())}`);
                     }}
-                    className="text-xs px-3 py-1.5 rounded-full border"
+                    className="text-xs px-4 py-2.5 min-h-[44px] rounded-full border"
                     style={{ color: 'var(--ac)', borderColor: 'var(--ac-bdr)', background: 'var(--ac-bg)' }}
                   >
                     去古籍全文中检索「{query}」 →
@@ -249,7 +263,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
                         if (item.action) item.action();
                         else if (item.href) router.push(item.href);
                       }}
-                      className="relative w-full text-left px-3.5 py-2.5 rounded-xl flex items-center gap-3 transition-colors"
+                      className="relative w-full text-left px-3.5 py-3 min-h-[52px] rounded-xl flex items-center gap-3 transition-colors active:bg-[var(--ac-bg)]"
                     >
                       {active && (
                         <motion.span
@@ -265,7 +279,7 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
                       <span
                         className="relative z-10 text-[10px] font-mono-num px-2 py-0.5 rounded border whitespace-nowrap transition-colors"
                         style={{
-                          color: active ? 'var(--ac)' : 'var(--tx-3)',
+                          color: active ? 'var(--ac)' : 'var(--tx-2)',
                           borderColor: active ? 'var(--ac-bdr)' : 'var(--bdr)',
                         }}
                       >
@@ -294,11 +308,12 @@ export default function CommandPalette({ open, onClose }: CommandPaletteProps) {
             </div>
 
             <div
-              className="px-4 py-2 flex items-center justify-between text-[11px] font-mono-num"
+              className="px-4 py-2.5 flex items-center justify-between text-[11px] font-mono-num shrink-0"
               style={{ borderTop: '1px solid var(--bdr)', color: 'var(--tx-3)', background: 'var(--bg-1)' }}
             >
-              <span>↑↓ 选择 · ↵ 打开 · ESC 关闭</span>
-              <span>14 主星 × 3 部明刊典籍</span>
+              <span className="hidden sm:inline">↑↓ 选择 · ↵ 打开 · ESC 关闭</span>
+              <span className="sm:hidden">轻点条目直达 · 输入可搜古籍全文</span>
+              <span>14 主星 × 3 部典籍</span>
             </div>
           </motion.div>
         </motion.div>

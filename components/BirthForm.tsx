@@ -30,6 +30,8 @@ interface BirthFormProps {
   onFormSave?: (data: BirthFormState) => void;
   /** 隐藏内部「立即起盘」按钮（合盘等场景由父级统一触发） */
   hideSubmit?: boolean;
+  /** 嵌入外部卡片容器时去掉重复的外层玻璃边框与内边距 */
+  embedded?: boolean;
 }
 
 const SHICHEN_NAMES = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥'];
@@ -58,7 +60,7 @@ function isValidDate(y: number, m: number, d: number): boolean {
   return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
 }
 
-export default function BirthForm({ onSubmit, loading, initialData, onFormSave, hideSubmit }: BirthFormProps) {
+export default function BirthForm({ onSubmit, loading, initialData, onFormSave, hideSubmit, embedded }: BirthFormProps) {
   const uid = useId();
   const [form, setForm] = useState<BirthFormState>({
     name: initialData?.name ?? '',
@@ -266,15 +268,13 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
     fontWeight: 500,
   };
 
+  const fieldClassName =
+    'w-full min-h-[44px] sm:min-h-[40px] px-3 py-2.5 sm:py-2 text-base sm:text-[13px] rounded-xl outline-none';
+
   const fieldStyle: React.CSSProperties = {
     background: 'var(--bg-1)',
     border: '1px solid var(--bdr-med)',
     color: 'var(--tx-0)',
-    borderRadius: '12px',
-    padding: '10px 13px',
-    fontSize: '13px',
-    width: '100%',
-    outline: 'none',
     transition: 'border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s cubic-bezier(0.22, 1, 0.36, 1)',
   };
 
@@ -310,44 +310,41 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-      className="card-glass"
-      style={{
-        borderRadius: '20px',
-        padding: '26px',
-      }}
+      className={embedded ? '' : 'card-glass rounded-[20px] p-4 sm:p-6'}
     >
       {/* 标题 */}
-      <div style={{ textAlign: 'center', marginBottom: '18px' }}>
-        <div className="label-section" style={{ marginBottom: '4px' }}>
-          NATAL ARCHIVE · 观星起盘
+      {!embedded && (
+        <div style={{ textAlign: 'center', marginBottom: '18px' }}>
+          <div className="label-section" style={{ marginBottom: '4px' }}>
+            NATAL ARCHIVE · 观星起盘
+          </div>
+          <h3 className="font-serif-cn" style={{ color: 'var(--tx-0)', fontSize: '18px', fontWeight: 600, letterSpacing: '0.16em' }}>
+            输入生辰八字
+          </h3>
         </div>
-        <h3 className="font-serif-cn" style={{ color: 'var(--tx-0)', fontSize: '18px', fontWeight: 600, letterSpacing: '0.16em' }}>
-          输入生辰八字
-        </h3>
-      </div>
+      )}
 
       {/* 本地历史档案胶囊栏 */}
       {history.length > 0 && (
         <div style={{ marginBottom: '16px' }}>
           <div style={{ fontSize: '11px', color: 'var(--tx-3)', marginBottom: '6px', letterSpacing: '0.04em' }}>
-            最近起盘档案（点击一键填入）
+            最近起盘档案（轻点一键填入）
           </div>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2 sm:gap-1.5">
             {history.slice(0, 4).map((item) => (
               <motion.button
                 key={item.id}
                 type="button"
-                whileHover={{ y: -1 }}
                 whileTap={{ scale: 0.95 }}
                 onClick={() => {
                   setCalendarMode('solar');
                   setForm(item.form);
                 }}
-                className="text-[11px] px-2.5 py-1 rounded-full transition-colors font-mono-num hover:border-[var(--ac)]"
+                className="text-xs sm:text-[11px] min-h-[36px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-full transition-colors font-mono-num hover:border-[var(--ac)] active:bg-[var(--ac-bg)]"
                 style={{
                   background: 'var(--bg-1)',
                   border: '1px solid var(--bdr-med)',
-                  color: 'var(--tx-2)',
+                  color: 'var(--tx-1)',
                   cursor: 'pointer',
                 }}
               >
@@ -394,6 +391,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
           placeholder="请输入姓名或代号"
           value={form.name}
           onChange={e => setForm({ ...form, name: e.target.value })}
+          className={fieldClassName}
           style={fieldStyle}
           onFocus={e => { e.target.style.borderColor = 'var(--ac)'; e.target.style.boxShadow = '0 0 0 2px var(--ac-bg)'; }}
           onBlur={e => { e.target.style.borderColor = 'var(--bdr-med)'; e.target.style.boxShadow = 'none'; }}
@@ -402,7 +400,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
 
       {/* 出生日期（支持公历 / 农历含闰月切换） */}
       <div style={{ marginBottom: '15px' }}>
-        <div className="flex items-center justify-between gap-2 mb-1.5">
+        <div className="flex items-center justify-between gap-2 mb-2">
           <label style={{ ...labelStyle, marginBottom: 0 }}>
             出生日期（{calendarMode === 'solar' ? '公历' : '农历'}）
           </label>
@@ -422,10 +420,10 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
                   key={item.key}
                   type="button"
                   onClick={() => switchCalendarMode(item.key)}
-                  className="px-2.5 py-0.5 text-[11px] rounded-md transition-colors cursor-pointer"
+                  className="min-h-[34px] sm:min-h-0 px-3.5 sm:px-2.5 py-1 sm:py-0.5 text-xs sm:text-[11px] rounded-md transition-colors cursor-pointer"
                   style={{
                     background: active ? 'var(--ac-bg)' : 'transparent',
-                    color: active ? 'var(--ac-dim)' : 'var(--tx-3)',
+                    color: active ? 'var(--ac-dim)' : 'var(--tx-2)',
                     fontWeight: active ? 600 : 400,
                   }}
                 >
@@ -437,11 +435,12 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
         </div>
 
         {calendarMode === 'solar' ? (
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: '8px' }}>
             <div>
               <select
                 value={form.year}
                 onChange={e => { setForm({ ...form, year: e.target.value }); setTouched(t => ({ ...t, year: true })); }}
+                className={fieldClassName}
                 style={showErr('year') && errors.year ? errorFieldStyle : fieldStyle}
                 required
               >
@@ -456,6 +455,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               <select
                 value={form.month}
                 onChange={e => { setForm({ ...form, month: e.target.value }); setTouched(t => ({ ...t, month: true })); }}
+                className={fieldClassName}
                 style={showErr('month') && errors.month ? errorFieldStyle : fieldStyle}
                 required
               >
@@ -470,6 +470,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               <select
                 value={form.day}
                 onChange={e => { setForm({ ...form, day: e.target.value }); setTouched(t => ({ ...t, day: true })); }}
+                className={fieldClassName}
                 style={showErr('day') && errors.day ? errorFieldStyle : fieldStyle}
                 required
               >
@@ -483,10 +484,11 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
           </div>
         ) : (
           <div className="space-y-2">
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr 1fr', gap: '8px' }}>
               <select
                 value={String(lunarYear)}
                 onChange={e => syncLunarToForm(Number(e.target.value), lunarMonth, lunarDay, isLeapMonth)}
+                className={fieldClassName}
                 style={fieldStyle}
               >
                 {Array.from({ length: 127 }, (_, i) => 2026 - i).map(yr => (
@@ -496,6 +498,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               <select
                 value={String(lunarMonth)}
                 onChange={e => syncLunarToForm(lunarYear, Number(e.target.value), lunarDay, isLeapMonth)}
+                className={fieldClassName}
                 style={fieldStyle}
               >
                 {LUNAR_MONTH_NAMES.map((mn, idx) => (
@@ -505,6 +508,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
               <select
                 value={String(lunarDay)}
                 onChange={e => syncLunarToForm(lunarYear, lunarMonth, Number(e.target.value), isLeapMonth)}
+                className={fieldClassName}
                 style={fieldStyle}
               >
                 {LUNAR_DAY_NAMES.slice(0, lunarMaxDays).map((dn, idx) => (
@@ -514,11 +518,12 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               {currentLeapMonth === lunarMonth ? (
-                <label className="inline-flex items-center gap-1.5 text-xs cursor-pointer" style={{ color: 'var(--ac)' }}>
+                <label className="inline-flex items-center gap-2 min-h-[36px] text-xs cursor-pointer" style={{ color: 'var(--ac)' }}>
                   <input
                     type="checkbox"
                     checked={isLeapMonth}
                     onChange={e => syncLunarToForm(lunarYear, lunarMonth, lunarDay, e.target.checked)}
+                    className="w-4 h-4"
                     style={{ accentColor: 'var(--ac)' }}
                   />
                   <span>闰{LUNAR_MONTH_NAMES[lunarMonth - 1]}</span>
@@ -546,13 +551,14 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             type="text"
             value={cityQuery}
             onChange={e => setCityQuery(e.target.value)}
-            placeholder="快捷搜索城市（如：孝感、应城、武汉、海淀、成都）"
-            style={{ ...fieldStyle, padding: '8px 12px', fontSize: '12px' }}
+            placeholder="搜索城市（如：武汉、成都、深圳）"
+            className={fieldClassName}
+            style={fieldStyle}
             onFocus={e => { e.target.style.borderColor = 'var(--ac)'; e.target.style.boxShadow = '0 0 0 2px var(--ac-bg)'; }}
             onBlur={e => { e.target.style.borderColor = 'var(--bdr-med)'; e.target.style.boxShadow = 'none'; }}
           />
           {citySearchHits.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-2">
+            <div className="flex flex-wrap gap-2 sm:gap-1.5 mt-2">
               {citySearchHits.map((hit, idx) => (
                 <button
                   key={`${hit.province}-${hit.city}-${hit.longitude}-${idx}`}
@@ -561,7 +567,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
                     setForm({ ...form, province: hit.province, city: hit.city, longitude: hit.longitude });
                     setCityQuery('');
                   }}
-                  className="text-[11px] px-2.5 py-1 rounded-full transition-colors cursor-pointer hover:border-[var(--ac)]"
+                  className="text-xs sm:text-[11px] min-h-[36px] sm:min-h-0 px-3 sm:px-2.5 py-1.5 sm:py-1 rounded-full transition-colors cursor-pointer hover:border-[var(--ac)] active:bg-[var(--ac-bg)]"
                   style={{
                     background: 'var(--bg-1)',
                     border: '1px solid var(--bdr-med)',
@@ -578,6 +584,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
           <select
             value={form.province}
             onChange={e => handleProvince(e.target.value)}
+            className={fieldClassName}
             style={fieldStyle}
             onFocus={e => { e.target.style.borderColor = 'var(--ac)'; e.target.style.boxShadow = '0 0 0 2px var(--ac-bg)'; }}
             onBlur={e => { e.target.style.borderColor = 'var(--bdr-med)'; e.target.style.boxShadow = 'none'; }}
@@ -591,6 +598,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             value={form.city}
             onChange={e => handleCity(e.target.value)}
             disabled={!form.province}
+            className={fieldClassName}
             style={{ ...fieldStyle, opacity: form.province ? 1 : 0.45 }}
             onFocus={e => { e.target.style.borderColor = 'var(--ac)'; e.target.style.boxShadow = '0 0 0 2px var(--ac-bg)'; }}
             onBlur={e => { e.target.style.borderColor = 'var(--bdr-med)'; e.target.style.boxShadow = 'none'; }}
@@ -647,6 +655,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             <select
               value={form.clockHour}
               onChange={e => setForm({ ...form, clockHour: e.target.value })}
+              className={fieldClassName}
               style={fieldStyle}
             >
               {Array.from({ length: 24 }, (_, i) => i).map(h => (
@@ -656,6 +665,7 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             <select
               value={form.clockMinute}
               onChange={e => setForm({ ...form, clockMinute: e.target.value })}
+              className={fieldClassName}
               style={fieldStyle}
             >
               {Array.from({ length: 60 }, (_, i) => i).map(min => (
@@ -720,38 +730,33 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
             </div>
           </div>
 
-          {/* 真太阳时结果 */}
+          {/* 真太阳时结果（始终高对比实显，避免 AnimatePresence 切态瞬间透明） */}
           <div style={{ textAlign: 'center', padding: '2px 0' }}>
-            <span style={{ fontSize: '11px', color: 'var(--tx-2)' }}>真太阳时 → </span>
-            <AnimatePresence mode="wait">
-              <motion.span
-                key={branch}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                className="font-serif-cn inline-block"
-                style={{ fontSize: '16px', color: 'var(--ac)', fontWeight: 700, letterSpacing: '0.08em' }}
-              >
-                {SHICHEN_NAMES[branch]}时
-              </motion.span>
-            </AnimatePresence>
+            <span style={{ fontSize: '12px', color: 'var(--tx-2)' }}>真太阳时 → </span>
+            <span
+              key={branch}
+              className="font-serif-cn inline-block"
+              style={{ fontSize: '16px', color: 'var(--ac-dim)', fontWeight: 700, letterSpacing: '0.08em' }}
+            >
+              {SHICHEN_NAMES[branch]}时
+            </span>
             {shichenInfo && (
-              <span className="font-mono-num" style={{ fontSize: '11px', color: 'var(--tx-3)', marginLeft: '6px' }}>
+              <span className="font-mono-num" style={{ fontSize: '11px', color: 'var(--tx-2)', marginLeft: '6px' }}>
                 （{shichenInfo.range}）
               </span>
             )}
           </div>
         </div>
 
-        <label style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '8px', cursor: 'pointer' }}>
+        <label className="flex items-center gap-2.5 mt-2 min-h-[44px] py-1 cursor-pointer">
           <input
             type="checkbox"
             checked={form.unknownTime}
             onChange={e => setForm({ ...form, unknownTime: e.target.checked })}
-            style={{ width: '14px', height: '14px', borderRadius: '4px', cursor: 'pointer', accentColor: 'var(--ac)' }}
+            className="w-4 h-4 shrink-0 rounded cursor-pointer"
+            style={{ accentColor: 'var(--ac)' }}
           />
-          <span style={{ fontSize: '11px', color: 'var(--tx-3)' }}>
+          <span className="text-xs leading-snug" style={{ color: 'var(--tx-2)' }}>
             不知道出生时间，以子时（23:00–01:00）起盘
           </span>
         </label>
@@ -771,12 +776,10 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
                 type="button"
                 onClick={() => setForm({ ...form, gender: g })}
                 whileTap={{ scale: 0.97 }}
-                className="relative overflow-hidden"
+                className="relative overflow-hidden min-h-[46px] sm:min-h-[42px] py-2.5 px-3 text-sm sm:text-[13px]"
                 style={{
                   flex: 1,
-                  padding: '10px',
                   borderRadius: '12px',
-                  fontSize: '13px',
                   fontWeight: active ? 600 : 400,
                   border: `1px solid ${active ? clr : 'var(--bdr-med)'}`,
                   background: 'var(--bg-1)',
@@ -836,19 +839,18 @@ export default function BirthForm({ onSubmit, loading, initialData, onFormSave, 
         <motion.button
           type="submit"
           disabled={loading}
-          whileHover={loading ? {} : { scale: 1.01 }}
           whileTap={loading ? {} : { scale: 0.98 }}
-          className="btn-primary w-full"
+          className="btn-primary w-full min-h-[48px]"
           style={{
             padding: '13px',
             borderRadius: '14px',
-            fontSize: '14px',
+            fontSize: '15px',
             letterSpacing: '0.16em',
             opacity: loading ? 0.6 : 1,
             cursor: loading ? 'not-allowed' : 'pointer',
           }}
         >
-          {loading ? '紫微星曜排演中…' : '立即起盘 · 入观星阁'}
+          {loading ? '星历排演推算中…' : '立即起盘 · 入司天台'}
         </motion.button>
       )}
     </motion.form>

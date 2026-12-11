@@ -11,9 +11,9 @@ import {
 } from '@/components/MotionPrimitives';
 
 export const metadata = {
-  title: '紫微斗数知识库 · 14 主星 × 13 宫位 · 紫微观星阁',
-  description: '基于倪海厦《天纪》体系与古籍《紫微斗数全集》《骨髓赋》编纂的紫微斗数知识库。覆盖 14 主星在 13 个宫位的完整论断。',
-  keywords: ['紫微斗数', '倪海厦', '紫微斗数全集', '紫微斗数全书', '14 主星', '12 宫位'],
+  title: '十四主星知识库 · 14 主星 × 13 宫位 · 司天台',
+  description: '司天台基于倪海厦《天纪》体系与古籍《紫微斗数全集》《骨髓赋》编纂的星曜知识库。覆盖 14 主星在 13 个宫位的完整论断。',
+  keywords: ['司天台', '东方星历', '倪海厦', '紫微斗数全集', '紫微斗数全书', '14 主星', '12 宫位'],
 };
 
 export default function KnowledgeHomePage() {
@@ -29,7 +29,7 @@ export default function KnowledgeHomePage() {
             className="font-serif-cn font-bold tracking-[0.14em] mb-3"
             style={{ fontSize: 'clamp(30px, 4vw, 44px)', color: 'var(--tx-0)' }}
           >
-            紫微斗数星曜百科
+            司天台 · 十四主星百科
           </h1>
           <p className="text-sm leading-relaxed max-w-xl mx-auto" style={{ color: 'var(--tx-2)' }}>
             14 主星 × 13 宫位 = <strong style={{ color: 'var(--ac)' }}>{ALL_STARS.length * ALL_TOPICS.length}</strong> 项专题 · 基于倪海厦《天纪》体系与古籍原典编纂
@@ -71,7 +71,7 @@ export default function KnowledgeHomePage() {
             const desc = STAR_DESCRIPTIONS[star];
             return (
               <ObservatoryReveal key={star} delay={Math.min(idx * 0.03, 0.24)}>
-                <div className="card-glass rounded-2xl p-6 transition-colors hover:border-[var(--bdr-heavy)]">
+                <div className="card-glass rounded-2xl p-4 sm:p-6 transition-colors hover:border-[var(--bdr-heavy)]">
                   <div className="flex flex-wrap items-baseline gap-3 mb-2">
                     <Link
                       href={`/knowledge/${STAR_TO_SLUG[star]}/overview`}
@@ -99,7 +99,7 @@ export default function KnowledgeHomePage() {
                         <Link
                           key={t}
                           href={`/knowledge/${STAR_TO_SLUG[star]}/${t}`}
-                          className="text-xs px-3 py-1 rounded-full no-underline transition-all duration-200 hover:border-[var(--ac)] hover:-translate-y-0.5"
+                          className="inline-flex items-center min-h-[36px] sm:min-h-0 text-xs px-3 py-1.5 sm:py-1 rounded-full no-underline transition-colors duration-200 hover:border-[var(--ac)] active:bg-[var(--ac-bg)]"
                           style={{
                             background: 'var(--bg-1)',
                             border: '1px solid var(--bdr-med)',

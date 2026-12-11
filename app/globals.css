@@ -65,6 +65,13 @@
   --r-lg: 16px;
   --r-xl: 24px;
   --r-pill: 999px;
+
+  /* 移动端安全区与底部导航尺寸 */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --mobile-nav-h: 62px;
 }
 
 /* ─── 暗色默认态「观星阁 · 子夜浑天」 ─────────────────────── */
@@ -113,6 +120,7 @@
 html {
   background: var(--bg-0);
   scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -123,6 +131,15 @@ body {
   -moz-osx-font-smoothing: grayscale;
   line-height: 1.6;
   overflow-x: clip;
+}
+
+button,
+a,
+select,
+input,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 .theme-transitioning,
@@ -164,10 +181,31 @@ body {
   margin: 0 auto;
   padding: 0 24px;
 }
-@media (max-width: 768px) {
-  .container-page {
-    padding: 0 16px;
+@media (max-width: 767px) {
+  body {
+    padding-bottom: calc(var(--mobile-nav-h) + var(--safe-bottom));
   }
+  .container-page {
+    padding-left: max(14px, var(--safe-left));
+    padding-right: max(14px, var(--safe-right));
+  }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.safe-pb {
+  padding-bottom: max(12px, var(--safe-bottom));
+}
+
+.touch-target {
+  min-width: 44px;
+  min-height: 44px;
 }
 
 .card {
@@ -195,6 +233,12 @@ body {
   box-shadow: var(--sh-md);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
+}
+@media (max-width: 767px) {
+  .card-glass {
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
 }
 
 .card-inner {
@@ -237,16 +281,19 @@ body {
   pointer-events: none;
   transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
 }
-.btn-primary:hover {
-  background: var(--ac-dim);
-  transform: translateY(-1px);
-  box-shadow: var(--sh-sm);
-}
-.btn-primary:hover::after {
-  transform: translateX(115%);
-  opacity: 1;
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover {
+    background: var(--ac-dim);
+    transform: translateY(-1px);
+    box-shadow: var(--sh-sm);
+  }
+  .btn-primary:hover::after {
+    transform: translateX(115%);
+    opacity: 1;
+  }
 }
 .btn-primary:active {
+  background: var(--ac-dim);
   transform: scale(0.975);
 }
 
@@ -269,12 +316,15 @@ body {
   transition: background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease;
   text-decoration: none;
 }
-.btn-accent:hover {
-  background: var(--ac-dim);
-  transform: translateY(-1px);
-  box-shadow: var(--sh-sm);
+@media (hover: hover) and (pointer: fine) {
+  .btn-accent:hover {
+    background: var(--ac-dim);
+    transform: translateY(-1px);
+    box-shadow: var(--sh-sm);
+  }
 }
 .btn-accent:active {
+  background: var(--ac-dim);
   transform: scale(0.975);
 }
 
@@ -295,13 +345,25 @@ body {
   transition: background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease;
   text-decoration: none;
 }
-.btn-ghost:hover {
-  background: var(--ac-bg);
-  border-color: var(--ac);
-  transform: translateY(-1px);
+@media (hover: hover) and (pointer: fine) {
+  .btn-ghost:hover {
+    background: var(--ac-bg);
+    border-color: var(--ac);
+    transform: translateY(-1px);
+  }
 }
 .btn-ghost:active {
+  background: var(--ac-bg);
+  border-color: var(--ac);
   transform: scale(0.975);
+}
+
+@media (max-width: 767px) {
+  .btn-primary,
+  .btn-accent,
+  .btn-ghost {
+    min-height: 44px;
+  }
 }
 
 /* ─── Tab 容器与四化徽章 ────────────────────────────────── */
@@ -388,6 +450,13 @@ body {
 .input-base::placeholder {
   color: var(--tx-3);
 }
+@media (max-width: 767px) {
+  /* 移动端保持 ≥16px 避免 iOS Safari 聚焦输入框自动放大页面 */
+  .input-base {
+    font-size: 16px;
+    min-height: 44px;
+  }
+}
 
 .divider {
   width: 100%;
@@ -465,24 +534,29 @@ body {
   display: inline-block;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.group:hover .hover-arrow-shift,
-a:hover .hover-arrow-shift,
-button:hover .hover-arrow-shift {
-  transform: translateX(3px);
-}
 .hover-arrow-left {
   display: inline-block;
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.group:hover .hover-arrow-left,
-a:hover .hover-arrow-left,
-button:hover .hover-arrow-left {
-  transform: translateX(-3px);
-}
 .interactive-row {
   transition: background-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.interactive-row:hover {
+@media (hover: hover) and (pointer: fine) {
+  .group:hover .hover-arrow-shift,
+  a:hover .hover-arrow-shift,
+  button:hover .hover-arrow-shift {
+    transform: translateX(3px);
+  }
+  .group:hover .hover-arrow-left,
+  a:hover .hover-arrow-left,
+  button:hover .hover-arrow-left {
+    transform: translateX(-3px);
+  }
+  .interactive-row:hover {
+    background: var(--ac-bg);
+  }
+}
+.interactive-row:active {
   background: var(--ac-bg);
 }
 
@@ -533,21 +607,18 @@ mark {
 
 @media (max-width: 767px) {
   .palace-cell {
-    min-height: 82px !important;
+    min-height: 92px !important;
     padding: 6px 5px 5px !important;
   }
-  .palace-cell-name {
-    padding-right: 22px !important;
-  }
   .palace-center-tile {
-    padding: 10px 6px !important;
-    gap: 6px !important;
+    padding: 8px 6px !important;
+    gap: 5px !important;
   }
 }
 
-@media (max-width: 359px) {
+@media (max-width: 374px) {
   .palace-cell {
-    min-height: 74px !important;
+    min-height: 82px !important;
     padding: 5px 4px !important;
   }
 }
@@ -555,7 +626,7 @@ mark {
 /* ─── 打印样式 ───────────────────────────────────────────── */
 @media print {
   .no-print { display: none !important; }
-  body { background: white; color: #1a1815; }
+  body { background: white; color: #1a1815; padding-bottom: 0 !important; }
   @page { margin: 1.2cm; size: A4 landscape; }
 }
 

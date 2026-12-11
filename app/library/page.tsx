@@ -4,8 +4,8 @@ import ClassicBook3DCard from '@/components/three/ClassicBook3DCard';
 import { ObservatoryReveal } from '@/components/MotionPrimitives';
 
 export const metadata = {
-  title: '明刊古籍原典库 · 紫微斗数全集 / 全书 / 骨髓赋 · 紫微观星阁',
-  description: '紫微斗数权威古籍全文检索：《紫微斗数全集》《紫微斗数全书》《骨髓赋》倪海厦《天纪》引证来源',
+  title: '明刊古籍原典库 · 紫微斗数全集 / 全书 / 骨髓赋 · 司天台',
+  description: '司天台古籍全文检索：《紫微斗数全集》《紫微斗数全书》《骨髓赋》倪海厦《天纪》引证来源',
 };
 
 export default function LibraryHomePage() {

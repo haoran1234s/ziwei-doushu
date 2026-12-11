@@ -142,66 +142,77 @@ export default function PalaceCell({
         </>
       )}
 
-      {/* 大限年龄（右上角） */}
-      {daXianAge && (
-        <div
-          className="absolute top-1.5 right-1.5 text-[10px] font-mono-num flex items-center gap-1"
-          style={{ color: highlightDaXian ? 'var(--quan)' : 'var(--tx-3)' }}
-        >
-          {highlightDaXian && (
+      {/* 宫头区：窄屏自动双行（宫名+命身 / 干支+大限），桌面端同行左右对齐，彻底杜绝大限标签遮挡宫名 */}
+      <div className="palace-cell-name flex items-center justify-between gap-1 mb-0.5">
+        <div className="flex items-center gap-0.5 sm:gap-1 min-w-0">
+          <span
+            className="text-[11px] font-semibold tracking-wide truncate"
+            style={{
+              color: isMingGong ? 'var(--ac)' : isShenGong ? 'var(--ke)' : 'var(--tx-2)',
+            }}
+          >
+            {name}
+          </span>
+          {isMingGong && (
             <span
-              className="text-[8px] px-1 rounded leading-tight font-medium"
+              className="text-[8px] px-1 rounded leading-tight font-semibold shrink-0"
               style={{
-                border: '1px solid color-mix(in srgb, var(--quan) 45%, transparent)',
-                background: 'color-mix(in srgb, var(--quan) 12%, transparent)',
+                color: 'var(--ac)',
+                border: '1px solid var(--ac-bdr)',
+                background: 'var(--ac-bg)',
               }}
             >
-              限
+              命
             </span>
           )}
-          <span>{daXianAge[0]}–{daXianAge[1]}</span>
+          {isShenGong && (
+            <span
+              className="text-[8px] px-1 rounded leading-tight font-semibold shrink-0"
+              style={{
+                color: 'var(--ke)',
+                border: '1px solid color-mix(in srgb, var(--ke) 38%, transparent)',
+                background: 'color-mix(in srgb, var(--ke) 10%, transparent)',
+              }}
+            >
+              身
+            </span>
+          )}
         </div>
-      )}
 
-      {/* 宫名行 + 命身古铜方印 */}
-      <div className="palace-cell-name flex items-center gap-1 mb-0.5 pr-12">
-        <span
-          className="text-[11px] font-semibold tracking-wide"
-          style={{
-            color: isMingGong ? 'var(--ac)' : isShenGong ? 'var(--ke)' : 'var(--tx-2)',
-          }}
-        >
-          {name}
-        </span>
-        {isMingGong && (
-          <span
-            className="text-[8px] px-1 rounded leading-tight font-semibold"
-            style={{
-              color: 'var(--ac)',
-              border: '1px solid var(--ac-bdr)',
-              background: 'var(--ac-bg)',
-            }}
+        {/* 桌面端右上角大限年龄 */}
+        {daXianAge && (
+          <div
+            className="hidden sm:flex items-center gap-1 text-[10px] font-mono-num shrink-0"
+            style={{ color: highlightDaXian ? 'var(--quan)' : 'var(--tx-3)' }}
           >
-            命
-          </span>
-        )}
-        {isShenGong && (
-          <span
-            className="text-[8px] px-1 rounded leading-tight font-semibold"
-            style={{
-              color: 'var(--ke)',
-              border: '1px solid color-mix(in srgb, var(--ke) 38%, transparent)',
-              background: 'color-mix(in srgb, var(--ke) 10%, transparent)',
-            }}
-          >
-            身
-          </span>
+            {highlightDaXian && (
+              <span
+                className="text-[8px] px-1 rounded leading-tight font-medium"
+                style={{
+                  border: '1px solid color-mix(in srgb, var(--quan) 45%, transparent)',
+                  background: 'color-mix(in srgb, var(--quan) 12%, transparent)',
+                }}
+              >
+                限
+              </span>
+            )}
+            <span>{daXianAge[0]}–{daXianAge[1]}</span>
+          </div>
         )}
       </div>
 
-      {/* 干支 */}
-      <div className="text-[10px] font-mono-num mb-1" style={{ color: 'var(--tx-3)' }}>
-        {ganzhi}
+      {/* 干支 + 移动端紧凑大限行 */}
+      <div className="flex items-center justify-between gap-1 text-[10px] font-mono-num mb-1" style={{ color: 'var(--tx-3)' }}>
+        <span>{ganzhi}</span>
+        {daXianAge && (
+          <span
+            className="sm:hidden inline-flex items-center gap-0.5 text-[9px] leading-none"
+            style={{ color: highlightDaXian ? 'var(--quan)' : 'var(--tx-3)' }}
+          >
+            {highlightDaXian && <span className="font-semibold">限</span>}
+            <span>{daXianAge[0]}–{daXianAge[1]}</span>
+          </span>
+        )}
       </div>
 
       {/* 主星 */}
@@ -214,11 +225,11 @@ export default function PalaceCell({
           return (
             <div
               key={star.name}
-              className="flex items-center flex-wrap"
+              className="flex items-center flex-wrap py-0.5 sm:py-0 -mx-0.5 px-0.5 rounded active:bg-[var(--ac-bg)]"
               onClick={e => { e.stopPropagation(); onStarClick?.(star); }}
             >
               <span
-                className="font-serif-cn text-[14px] leading-tight font-bold tracking-tight cursor-pointer hover:underline transition-opacity hover:opacity-85"
+                className="font-serif-cn text-[13px] sm:text-[14px] leading-tight font-bold tracking-tight cursor-pointer hover:underline transition-opacity hover:opacity-85"
                 style={{
                   color:
                     star.brightness === 'bright'

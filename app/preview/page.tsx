@@ -37,7 +37,7 @@ export default function PreviewPage() {
             marginBottom: '16px',
             fontWeight: 600,
           }}>
-            紫微卷轴 · 开场预览
+            司天卷轴 · 开场预览
           </h1>
           <p style={{
             fontSize: '14px', color: '#a89878',

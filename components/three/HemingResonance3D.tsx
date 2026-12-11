@@ -354,23 +354,22 @@ export default function HemingResonance3D({ chartA, chartB, analyzing = false }:
 
   return (
     <div
-      className="relative rounded-2xl overflow-hidden mb-6"
+      className="relative rounded-2xl overflow-hidden mb-5 sm:mb-6 h-[200px] sm:h-[270px]"
       style={{
-        height: '270px',
         background: 'radial-gradient(ellipse at center, var(--ac-bg) 0%, var(--bg-1) 76%)',
         border: '1px solid var(--bdr-med)',
       }}
     >
       <div ref={containerRef} className="w-full h-full" />
-      <div className="absolute top-3 left-4 right-4 flex items-center justify-between text-[11px] font-mono-num pointer-events-none">
-        <span style={{ color: 'var(--ac)' }}>
-          甲方 · {chartA?.birthInfo.name || '古铜金星轨'}
+      <div className="absolute top-2.5 sm:top-3 left-3 right-3 sm:left-4 sm:right-4 flex items-center justify-between gap-2 text-[11px] font-mono-num pointer-events-none">
+        <span className="truncate" style={{ color: 'var(--ac)' }}>
+          甲方 · {chartA?.birthInfo.name || '古铜金'}
         </span>
-        <span style={{ color: 'var(--tx-3)' }}>
+        <span className="hidden sm:inline shrink-0" style={{ color: 'var(--tx-3)' }}>
           {analyzing ? '双盘四化能量推演中…' : chartA && chartB ? '双星轨互飞四化共振' : '双星轨共振仪'}
         </span>
-        <span style={{ color: 'var(--ke)' }}>
-          乙方 · {chartB?.birthInfo.name || '钛钢天青星轨'}
+        <span className="truncate text-right" style={{ color: 'var(--ke)' }}>
+          乙方 · {chartB?.birthInfo.name || '钛钢天青'}
         </span>
       </div>
     </div>

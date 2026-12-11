@@ -1,4 +1,5 @@
 'use client';
+import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Star } from '@/lib/ziwei/types';
 import { STAR_DESCRIPTIONS } from '@/lib/ziwei/constants';
@@ -163,17 +164,37 @@ const STAR_DETAIL: Record<string, {
 };
 
 const levelConfig = {
-  major: { label: '主星', color: 'text-amber-400 border-amber-500/30 bg-amber-500/10' },
-  lucky: { label: '吉星', color: 'text-sky-400 border-sky-500/30 bg-sky-500/10' },
-  sha:   { label: '煞星', color: 'text-red-400 border-red-500/30 bg-red-500/10' },
-  minor: { label: '杂星', color: 'text-slate-400 border-slate-500/25 bg-slate-500/10' },
+  major: {
+    label: '主星',
+    style: { color: 'var(--ac-dim)', borderColor: 'var(--ac-bdr)', background: 'var(--ac-bg)' },
+  },
+  lucky: {
+    label: '吉星',
+    style: {
+      color: 'var(--ke)',
+      borderColor: 'color-mix(in srgb, var(--ke) 34%, transparent)',
+      background: 'color-mix(in srgb, var(--ke) 12%, transparent)',
+    },
+  },
+  sha: {
+    label: '煞星',
+    style: {
+      color: 'var(--ji)',
+      borderColor: 'color-mix(in srgb, var(--ji) 34%, transparent)',
+      background: 'color-mix(in srgb, var(--ji) 12%, transparent)',
+    },
+  },
+  minor: {
+    label: '杂星',
+    style: { color: 'var(--tx-2)', borderColor: 'var(--bdr-med)', background: 'var(--bg-1)' },
+  },
 };
 
-const siHuaColors: Record<string, string> = {
-  '禄': 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30',
-  '权': 'text-blue-400 bg-blue-500/10 border-blue-500/30',
-  '科': 'text-yellow-400 bg-yellow-500/10 border-yellow-500/30',
-  '忌': 'text-red-400 bg-red-500/10 border-red-500/30',
+const siHuaClassMap: Record<string, string> = {
+  '禄': 'badge-lu',
+  '权': 'badge-quan',
+  '科': 'badge-ke',
+  '忌': 'badge-ji',
 };
 
 export default function StarDetailPanel({ star, palaceName, onClose }: StarDetailPanelProps) {
@@ -181,47 +202,88 @@ export default function StarDetailPanel({ star, palaceName, onClose }: StarDetai
   const detail = star ? STAR_DETAIL[star.name] : null;
   const typeConfig = star ? levelConfig[star.type] : null;
 
+  // 移动端以底部抽屉展开时锁定底层滚动并支持 Esc 关闭
+  useEffect(() => {
+    if (!star) return;
+    const isMobile = typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches;
+    const prevOverflow = document.body.style.overflow;
+    if (isMobile) {
+      document.body.style.overflow = 'hidden';
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      if (isMobile) {
+        document.body.style.overflow = prevOverflow;
+      }
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [star, onClose]);
+
   return (
     <AnimatePresence mode="wait">
       {star && (
         <motion.div
-          key={star.name}
-          initial={{ opacity: 0, x: 18, scale: 0.99 }}
-          animate={{ opacity: 1, x: 0, scale: 1 }}
-          exit={{ opacity: 0, x: 16, scale: 0.99 }}
-          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className="card-glass rounded-2xl overflow-hidden mt-4"
+          key={`sheet-${star.name}`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          onClick={onClose}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${star.name}星曜原典详情`}
+          className="fixed inset-0 z-[90] flex items-end justify-center bg-[rgba(4,7,13,0.56)] backdrop-blur-[4px] md:static md:inset-auto md:z-auto md:block md:mt-4 md:bg-transparent md:backdrop-blur-none"
         >
-          {/* 标题栏 */}
-          <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid var(--bdr)' }}>
-            <div className="flex items-center gap-2">
-              <span className="font-serif-cn text-xl font-bold" style={{ color: 'var(--ac)' }}>{star.name}</span>
-              {typeConfig && (
-                <span className={`text-[11px] px-2 py-0.5 rounded-full border ${typeConfig.color}`}>
-                  {typeConfig.label}
-                </span>
-              )}
-              {star.siHua && (
-                <span className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${siHuaColors[star.siHua] || ''}`}>
-                  化{star.siHua}
-                </span>
-              )}
+          <motion.div
+            key={star.name}
+            initial={{ opacity: 0, y: 28, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 24, scale: 0.99 }}
+            transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            className="card-glass w-full max-h-[82dvh] md:max-h-none rounded-t-[24px] md:rounded-2xl overflow-hidden flex flex-col"
+            style={{
+              border: '1px solid var(--bdr-heavy)',
+              paddingBottom: 'var(--safe-bottom)',
+            }}
+          >
+            {/* 移动端底部抽屉把手指示条 */}
+            <div className="md:hidden flex justify-center pt-2.5 pb-1 shrink-0" aria-hidden="true">
+              <span className="w-10 h-1 rounded-full" style={{ background: 'var(--bdr-heavy)' }} />
             </div>
-            <motion.button
-              type="button"
-              whileHover={{ rotate: 90 }}
-              whileTap={{ scale: 0.9 }}
-              transition={{ duration: 0.2 }}
-              onClick={onClose}
-              className="transition-colors text-base leading-none w-7 h-7 rounded-full flex items-center justify-center hover:border-[var(--ac)]"
-              style={{ color: 'var(--tx-2)', border: '1px solid var(--bdr-med)' }}
-              aria-label="关闭详情"
-            >
-              ×
-            </motion.button>
-          </div>
 
-          <div className="p-4 space-y-4 overflow-y-auto max-h-[560px]">
+            {/* 标题栏 */}
+            <div className="flex items-center justify-between px-4 py-3 shrink-0" style={{ borderBottom: '1px solid var(--bdr)' }}>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-serif-cn text-xl font-bold" style={{ color: 'var(--ac)' }}>{star.name}</span>
+                {typeConfig && (
+                  <span className="text-[11px] px-2 py-0.5 rounded-full border font-medium" style={typeConfig.style}>
+                    {typeConfig.label}
+                  </span>
+                )}
+                {star.siHua && (
+                  <span className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${siHuaClassMap[star.siHua] || ''}`}>
+                    化{star.siHua}
+                  </span>
+                )}
+              </div>
+              <motion.button
+                type="button"
+                whileTap={{ scale: 0.9 }}
+                transition={{ duration: 0.18 }}
+                onClick={onClose}
+                className="transition-colors text-lg leading-none w-11 h-11 md:w-8 md:h-8 rounded-full flex items-center justify-center hover:border-[var(--ac)] active:bg-[var(--ac-bg)] shrink-0"
+                style={{ color: 'var(--tx-1)', border: '1px solid var(--bdr-med)', background: 'var(--bg-1)' }}
+                aria-label="关闭详情"
+              >
+                ×
+              </motion.button>
+            </div>
+
+            <div className="p-4 space-y-4 overflow-y-auto overscroll-contain flex-1 min-h-0 md:max-h-[560px]">
             {/* 基本信息 */}
             {desc && (
               <div className="flex flex-wrap gap-1.5">
@@ -340,7 +402,8 @@ export default function StarDetailPanel({ star, palaceName, onClose }: StarDetai
                 )}
               </div>
             )}
-          </div>
+            </div>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>

@@ -1,22 +1,23 @@
-export const metadata = { title: '服务条款 · 紫微命盘', description: '紫微命盘服务条款与用户协议' };
+import Link from 'next/link';
+
+export const metadata = { title: '服务条款 · 司天台', description: '司天台服务条款与用户协议' };
 
 export default function TermsPage() {
   return (
-    <>
-      <header style={{ position: 'sticky', top: 0, zIndex: 50, background: 'var(--bg-0)', borderBottom: '1px solid var(--bdr)', padding: '14px 24px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-        <a href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--tx-3)', textDecoration: 'none' }}>
-          <span style={{ fontSize: '16px' }}>‹</span>
+    <main className="container-page max-w-3xl py-8 sm:py-14 pb-16 sm:pb-20" style={{ color: 'var(--tx-1)', lineHeight: 1.8 }}>
+      <nav className="flex items-center gap-2 text-xs mb-6" style={{ color: 'var(--tx-3)' }}>
+        <Link href="/" className="no-underline inline-flex items-center gap-1 min-h-[36px]" style={{ color: 'var(--ac)' }}>
+          <span>←</span>
           <span>返回首页</span>
-        </a>
-        <div style={{ width: '1px', height: '20px', background: 'var(--bdr-med)' }} />
-        <span style={{ fontSize: '12px', color: 'var(--ac)', letterSpacing: '0.2em' }}>紫微命盘</span>
-      </header>
-      <main style={{ maxWidth: 800, margin: '0 auto', padding: '60px 24px 80px', color: 'var(--tx-1)', lineHeight: 1.8 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 600, marginBottom: 8 }}>服务条款</h1>
-        <p style={{ fontSize: 12, color: 'var(--tx-3)', marginBottom: 32 }}>最后更新：2026年4月</p>
+        </Link>
+        <span>/</span>
+        <span style={{ color: 'var(--tx-1)' }}>服务条款</span>
+      </nav>
+      <h1 className="font-serif-cn text-2xl sm:text-3xl font-bold mb-2" style={{ color: 'var(--tx-0)' }}>服务条款</h1>
+      <p style={{ fontSize: 12, color: 'var(--tx-3)', marginBottom: 28 }}>最后更新：2026年4月</p>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>1. 服务概述</h2>
-      <p>紫微命盘（以下简称"本平台"）基于倪海厦《天纪》紫微斗数体系提供命盘排盘与解读服务。本平台所有命理内容仅供参考，<strong>不构成任何医疗、投资、法律、心理咨询或人生重大决策建议</strong>。</p>
+      <p>司天台（以下简称"本平台"）基于倪海厦《天纪》三合正宗体系提供星历排盘与解读服务。本平台所有命理内容仅供参考，<strong>不构成任何医疗、投资、法律、心理咨询或人生重大决策建议</strong>。</p>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>2. 用户行为规范</h2>
       <p>使用本平台即表示您同意：</p>
@@ -32,7 +33,7 @@ export default function TermsPage() {
         <strong>本平台所有命理内容、知识库（含 14 主星 × 12 宫 × 男女 × 四化 × 大限流年的全部解读文本）、UI 设计、算法整合方案、案例库均为本平台原创或经合法整理。</strong><br/><br/>
         严格禁止以下行为，违者保留追究民事赔偿与刑事责任的权利：<br/>
         ① 通过爬虫、自动化脚本、批量调用 API 等任何技术手段抓取本平台内容；<br/>
-        ② 将本平台生成的命盘解读、文本、API 响应数据**用于训练任何机器学习模型**（含但不限于大语言模型、命理生成模型、文本生成模型等）；<br/>
+        ② 将本平台生成的命盘解读、文本、API 响应数据<strong>用于训练任何机器学习模型</strong>（含但不限于大语言模型、命理生成模型、文本生成模型等）；<br/>
         ③ 将本平台生成的内容转售、发布到其他网站、APP、自媒体账号；<br/>
         ④ 反编译、复制、修改本平台前端或后端代码并以"自营"方式提供同类服务。<br/><br/>
         本平台输出文本嵌入有指纹追溯水印，违规复制 / 训练所产生的输出可被检测追溯。一经发现违规，本平台有权要求 <strong>每例违约赔偿 100 万元人民币</strong>，并保留向法院提起诉讼及配合公安机关调查的权利。
@@ -52,9 +53,8 @@ export default function TermsPage() {
       <p>如有疑问，请通过本平台公布的客服微信 / 邮箱联系。</p>
 
         <p style={{ marginTop: 48, fontSize: 12, color: 'var(--tx-3)' }}>
-          <a href="/privacy" style={{ color: 'var(--ac)' }}>隐私政策</a> · <a href="/" style={{ color: 'var(--ac)' }}>返回首页</a>
+          <Link href="/privacy" style={{ color: 'var(--ac)' }}>隐私政策</Link> · <Link href="/" style={{ color: 'var(--ac)' }}>返回首页</Link>
         </p>
-      </main>
-    </>
+    </main>
   );
 }

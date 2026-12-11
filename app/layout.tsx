@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Script from 'next/script';
 import './globals.css';
 import { ThemeProvider } from '@/components/ThemeProvider';
@@ -7,19 +7,29 @@ import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { SITE_URL } from '@/lib/site';
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#070B12' },
+    { media: '(prefers-color-scheme: light)', color: '#F5F1E8' },
+  ],
+};
+
 export const metadata: Metadata = {
-  title: '紫微观星阁 · 倪海厦正宗紫微斗数',
-  description: '基于倪海厦《天纪》正宗紫微斗数体系，融合真太阳时校准、3D 紫微天盘仪、双人合盘与明刊古籍全文检索',
-  keywords: '紫微斗数, 倪海厦, 紫微斗数全集, 紫微斗数全书, 骨髓赋, 命盘, 14主星, 12宫位',
+  title: '司天台 · 东方星历与命理推演系统',
+  description: '司天台基于倪海厦《天纪》三合正宗体系，融合 NOAA 真太阳时校准、3D 司天星盘仪、双人合盘与明刊古籍全文检索',
+  keywords: '司天台, 东方星历, 倪海厦, 紫微斗数全集, 紫微斗数全书, 骨髓赋, 命盘, 14主星, 12宫位',
   metadataBase: new URL(SITE_URL),
   alternates: {
     canonical: '/',
   },
   openGraph: {
-    title: '紫微观星阁 · 倪海厦正宗紫微斗数',
-    description: '基于倪海厦《天纪》正宗紫微斗数体系，AI深度解读您的命盘格局、大限流年、感情事业财富健康全方位解析',
+    title: '司天台 · 东方星历与命理推演系统',
+    description: '司天台基于倪海厦《天纪》三合正宗体系，AI深度解读您的命盘格局、大限流年、感情事业财富健康全方位解析',
     url: SITE_URL,
-    siteName: '紫微观星阁',
+    siteName: '司天台',
     locale: 'zh_CN',
     type: 'website',
   },

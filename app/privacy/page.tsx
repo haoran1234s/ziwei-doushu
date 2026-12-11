@@ -1,22 +1,23 @@
-export const metadata = { title: '隐私政策 · 紫微命盘', description: '紫微命盘隐私政策' };
+import Link from 'next/link';
+
+export const metadata = { title: '隐私政策 · 司天台', description: '司天台隐私政策' };
 
 export default function PrivacyPage() {
   return (
-    <>
-      <header style={{ position: 'sticky', top: 0, zIndex: 50, background: 'var(--bg-0)', borderBottom: '1px solid var(--bdr)', padding: '14px 24px', display: 'flex', alignItems: 'center', gap: '16px' }}>
-        <a href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: 'var(--tx-3)', textDecoration: 'none' }}>
-          <span style={{ fontSize: '16px' }}>‹</span>
+    <main className="container-page max-w-3xl py-8 sm:py-14 pb-16 sm:pb-20" style={{ color: 'var(--tx-1)', lineHeight: 1.8 }}>
+      <nav className="flex items-center gap-2 text-xs mb-6" style={{ color: 'var(--tx-3)' }}>
+        <Link href="/" className="no-underline inline-flex items-center gap-1 min-h-[36px]" style={{ color: 'var(--ac)' }}>
+          <span>←</span>
           <span>返回首页</span>
-        </a>
-        <div style={{ width: '1px', height: '20px', background: 'var(--bdr-med)' }} />
-        <span style={{ fontSize: '12px', color: 'var(--ac)', letterSpacing: '0.2em' }}>紫微命盘</span>
-      </header>
-      <main style={{ maxWidth: 800, margin: '0 auto', padding: '60px 24px 80px', color: 'var(--tx-1)', lineHeight: 1.8 }}>
-        <h1 style={{ fontSize: 28, fontWeight: 600, marginBottom: 8 }}>隐私政策</h1>
-        <p style={{ fontSize: 12, color: 'var(--tx-3)', marginBottom: 32 }}>最后更新：2026年4月</p>
+        </Link>
+        <span>/</span>
+        <span style={{ color: 'var(--tx-1)' }}>隐私政策</span>
+      </nav>
+      <h1 className="font-serif-cn text-2xl sm:text-3xl font-bold mb-2" style={{ color: 'var(--tx-0)' }}>隐私政策</h1>
+      <p style={{ fontSize: 12, color: 'var(--tx-3)', marginBottom: 28 }}>最后更新：2026年4月</p>
 
       <h2 style={{ fontSize: 18, marginTop: 32, marginBottom: 12 }}>1. 我们收集的信息</h2>
-      <p>为提供紫微命盘排盘与解读服务，我们可能收集以下信息：</p>
+      <p>为提供司天台星历排盘与解读服务，我们可能收集以下信息：</p>
       <ul style={{ paddingLeft: 24 }}>
         <li><strong>命盘必要信息</strong>：姓名（选填）、出生公历年月日、出生时辰、性别、出生地经度</li>
         <li><strong>账号信息（注册后）</strong>：手机号（用于短信验证与会员服务）</li>
@@ -63,9 +64,8 @@ export default function PrivacyPage() {
       <p>本政策可能不定期更新。重大变更将以显著方式通知。继续使用即表示同意更新后的版本。</p>
 
         <p style={{ marginTop: 48, fontSize: 12, color: 'var(--tx-3)' }}>
-          <a href="/terms" style={{ color: 'var(--ac)' }}>服务条款</a> · <a href="/" style={{ color: 'var(--ac)' }}>返回首页</a>
+          <Link href="/terms" style={{ color: 'var(--ac)' }}>服务条款</Link> · <Link href="/" style={{ color: 'var(--ac)' }}>返回首页</Link>
         </p>
-      </main>
-    </>
+    </main>
   );
 }

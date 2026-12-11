@@ -90,7 +90,7 @@ export default function HomePage() {
       <ReadingProgressBar />
 
       {/* ══ HERO · 3D 紫微浑天星穹主舞台（左右分栏，零重叠） ═════ */}
-      <section className="relative min-h-[calc(100vh-56px)] flex items-center overflow-hidden">
+      <section className="relative lg:min-h-[calc(100vh-56px)] flex items-center overflow-hidden">
         {/* 顶部与右侧柔和星穹氛围光晕（纯背景装饰，不遮挡内容） */}
         <div
           className="absolute inset-0 pointer-events-none"
@@ -100,15 +100,15 @@ export default function HomePage() {
           }}
         />
 
-        <div className="container-page relative z-10 py-12 lg:py-16 w-full">
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] gap-10 lg:gap-8 items-center">
+        <div className="container-page relative z-10 py-7 sm:py-12 lg:py-16 w-full">
+          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] gap-7 sm:gap-10 lg:gap-8 items-center">
             {/* 左栏：标题、介绍、入口按钮与核心指标 */}
             <div className="max-w-xl">
               <motion.div
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, ease: MOTION.easeOutExpo }}
-                className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full mb-7 text-xs font-mono-num"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full mb-5 sm:mb-7 text-[11px] sm:text-xs font-mono-num"
                 style={{
                   background: 'var(--ac-bg)',
                   border: '1px solid var(--ac-bdr)',
@@ -125,9 +125,9 @@ export default function HomePage() {
               </motion.div>
 
               <h1
-                className="font-serif-cn font-bold tracking-[0.08em] leading-[1.12] mb-6"
+                className="font-serif-cn font-bold tracking-[0.08em] leading-[1.12] mb-4 sm:mb-6"
                 style={{
-                  fontSize: 'clamp(40px, 5.2vw, 70px)',
+                  fontSize: 'clamp(34px, 5.2vw, 70px)',
                   color: 'var(--tx-0)',
                 }}
               >
@@ -148,7 +148,7 @@ export default function HomePage() {
                     animate={{ y: '0%', opacity: 1 }}
                     transition={{ duration: 0.72, delay: 0.14, ease: MOTION.easeOutExpo }}
                   >
-                    紫微斗数全仪
+                    司天星历全仪
                   </motion.span>
                 </span>
               </h1>
@@ -157,40 +157,42 @@ export default function HomePage() {
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.58, delay: 0.2, ease: MOTION.easeOutExpo }}
-                className="text-base sm:text-lg leading-relaxed mb-9 max-w-lg"
+                className="text-sm sm:text-lg leading-relaxed mb-6 sm:mb-9 max-w-lg"
                 style={{ color: 'var(--tx-2)' }}
               >
                 以经度与均时差精确换算真太阳时，严格依照纳音五行局排盘。
-                内置十二宫飞星轨迹、十年大限推演、3D 紫微天盘仪，以及明刊古籍原典全文互证。
+                内置十二宫飞星轨迹、十年大限推演、3D 司天星盘仪，以及明刊古籍原典全文互证。
               </motion.p>
 
               <motion.div
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.55, delay: 0.26, ease: MOTION.easeOutExpo }}
-                className="flex flex-wrap items-center gap-3.5 mb-10"
+                className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3.5 mb-7 sm:mb-10"
               >
-                <MagneticButton>
-                  <Link href="/chart" className="btn-primary group">
+                <MagneticButton className="w-full sm:w-auto">
+                  <Link href="/chart" className="btn-primary group w-full sm:w-auto">
                     <span>立即免费排盘</span>
                     <span className="hover-arrow-shift">→</span>
                   </Link>
                 </MagneticButton>
-                <motion.div whileTap={{ scale: 0.97 }}>
-                  <Link href="/heming" className="btn-ghost">
-                    双人合盘共参
-                  </Link>
-                </motion.div>
-                <motion.div whileTap={{ scale: 0.97 }}>
-                  <Link href="/library" className="btn-ghost">
-                    研读明刊古籍
-                  </Link>
-                </motion.div>
+                <div className="grid grid-cols-2 sm:flex items-center gap-2.5 sm:gap-3.5">
+                  <motion.div whileTap={{ scale: 0.97 }} className="w-full sm:w-auto">
+                    <Link href="/heming" className="btn-ghost w-full sm:w-auto px-4 sm:px-[22px] text-[13px] sm:text-sm">
+                      双人合盘共参
+                    </Link>
+                  </motion.div>
+                  <motion.div whileTap={{ scale: 0.97 }} className="w-full sm:w-auto">
+                    <Link href="/library" className="btn-ghost w-full sm:w-auto px-4 sm:px-[22px] text-[13px] sm:text-sm">
+                      研读明刊古籍
+                    </Link>
+                  </motion.div>
+                </div>
               </motion.div>
 
               {/* 精密天文指标条 */}
               <div
-                className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-7"
+                className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4 pt-5 sm:pt-7"
                 style={{ borderTop: '1px solid var(--bdr)' }}
               >
                 {HERO_STATS.map((stat, idx) => (
@@ -216,7 +218,7 @@ export default function HomePage() {
               initial={{ opacity: 0, scale: 0.96 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.75, delay: 0.14, ease: MOTION.easeOutExpo }}
-              className="relative w-full h-[380px] sm:h-[460px] lg:h-[580px]"
+              className="relative w-full h-[330px] sm:h-[450px] lg:h-[580px]"
             >
               <HeroArmillary3D />
             </motion.div>
@@ -225,27 +227,27 @@ export default function HomePage() {
       </section>
 
       {/* ══ 交互式十四主星与四化沙盒 ═══════════════════════════ */}
-      <section className="py-20" style={{ borderTop: '1px solid var(--bdr)', background: 'var(--bg-1)' }}>
+      <section className="py-12 sm:py-20" style={{ borderTop: '1px solid var(--bdr)', background: 'var(--bg-1)' }}>
         <div className="container-page">
-          <ObservatoryReveal className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+          <ObservatoryReveal className="flex flex-col md:flex-row md:items-end justify-between gap-3 sm:gap-4 mb-7 sm:mb-10">
             <div>
               <div className="label-section mb-2">FOURTEEN MAJOR STARS</div>
               <h2 className="font-serif-cn text-2xl sm:text-3xl font-bold tracking-[0.1em]" style={{ color: 'var(--tx-0)' }}>
                 北斗南斗十四主星 · 四化权衡
               </h2>
             </div>
-            <Link href="/knowledge" className="group text-xs font-mono-num no-underline inline-flex items-center gap-1" style={{ color: 'var(--ac)' }}>
+            <Link href="/knowledge" className="group text-xs font-mono-num no-underline inline-flex items-center gap-1 min-h-[36px]" style={{ color: 'var(--ac)' }}>
               <span>进入 182 项主星宫位知识库</span>
               <span className="hover-arrow-shift">→</span>
             </Link>
           </ObservatoryReveal>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-6 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-[1.15fr_0.85fr] gap-5 sm:gap-6 items-start">
             {/* 左：主星点选矩阵 */}
-            <ObservatoryReveal className="card-glass rounded-2xl p-6 space-y-6">
+            <ObservatoryReveal className="card-glass rounded-2xl p-4 sm:p-6 space-y-5 sm:space-y-6">
               {STAR_GROUPS.map((grp) => (
                 <div key={grp.group}>
-                  <div className="text-xs font-mono-num mb-3" style={{ color: 'var(--tx-3)' }}>
+                  <div className="text-xs font-mono-num mb-2.5 sm:mb-3" style={{ color: 'var(--tx-3)' }}>
                     {grp.group}
                   </div>
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -256,10 +258,9 @@ export default function HomePage() {
                           key={star}
                           type="button"
                           onClick={() => setSelectedStar(star)}
-                          whileHover={{ y: -2 }}
                           whileTap={{ scale: 0.96 }}
                           transition={MOTION.springSnappy}
-                          className="relative py-2.5 px-3 rounded-xl text-sm font-serif-cn font-semibold tracking-[0.12em] text-center transition-colors"
+                          className="relative min-h-[44px] py-2.5 px-3 rounded-xl text-sm font-serif-cn font-semibold tracking-[0.12em] text-center transition-colors"
                           style={{
                             background: 'var(--bg-0)',
                             color: active ? 'var(--bg-0)' : 'var(--tx-1)',
@@ -314,7 +315,7 @@ export default function HomePage() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -8, scale: 0.99 }}
                 transition={{ duration: 0.26, ease: MOTION.easeOutExpo }}
-                className="card-glass rounded-2xl p-6 sm:p-8 flex flex-col justify-between min-h-[340px]"
+                className="card-glass rounded-2xl p-5 sm:p-8 flex flex-col justify-between min-h-[260px] sm:min-h-[340px]"
               >
                 <div>
                   <motion.div
@@ -335,7 +336,7 @@ export default function HomePage() {
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.26, delay: 0.05, ease: MOTION.easeOutExpo }}
-                    className="font-serif-cn text-4xl font-bold tracking-[0.12em] mb-4"
+                    className="font-serif-cn text-3xl sm:text-4xl font-bold tracking-[0.12em] mb-3.5 sm:mb-4"
                     style={{ color: 'var(--tx-0)' }}
                   >
                     {selectedStar}星
@@ -345,22 +346,22 @@ export default function HomePage() {
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     transition={{ duration: 0.28, delay: 0.08 }}
-                    className="text-sm leading-loose mb-6"
+                    className="text-sm leading-loose mb-5 sm:mb-6"
                     style={{ color: 'var(--tx-2)' }}
                   >
                     {activeBrief.brief}
                   </motion.p>
                 </div>
 
-                <div className="pt-5 flex items-center justify-between gap-3" style={{ borderTop: '1px solid var(--bdr)' }}>
+                <div className="pt-4 sm:pt-5 flex flex-wrap items-center justify-between gap-3" style={{ borderTop: '1px solid var(--bdr)' }}>
                   <Link
                     href={`/knowledge/${activeBrief.slug}/overview`}
-                    className="btn-ghost py-2 px-5 text-xs group"
+                    className="btn-ghost py-2 px-4 sm:px-5 text-xs group"
                   >
                     <span>阅读「{selectedStar}星」十三宫论断</span>
                     <span className="hover-arrow-shift">→</span>
                   </Link>
-                  <Link href="/chart" className="group text-xs font-mono-num no-underline inline-flex items-center gap-1" style={{ color: 'var(--ac)' }}>
+                  <Link href="/chart" className="group text-xs font-mono-num no-underline inline-flex items-center gap-1 min-h-[36px]" style={{ color: 'var(--ac)' }}>
                     <span>排盘查看落宫</span>
                     <span className="hover-arrow-shift">↗</span>
                   </Link>
@@ -372,9 +373,9 @@ export default function HomePage() {
       </section>
 
       {/* ══ 天·地·人 三分哲学 & 倪师体系精要 ═══════════════════ */}
-      <section className="py-20" style={{ borderTop: '1px solid var(--bdr)' }}>
+      <section className="py-12 sm:py-20" style={{ borderTop: '1px solid var(--bdr)' }}>
         <div className="container-page">
-          <ObservatoryReveal className="text-center max-w-2xl mx-auto mb-14">
+          <ObservatoryReveal className="text-center max-w-2xl mx-auto mb-9 sm:mb-14">
             <div className="label-section mb-2">PHILOSOPHY · 命理观</div>
             <h2 className="font-serif-cn text-3xl sm:text-4xl font-bold tracking-[0.14em] mb-4" style={{ color: 'var(--tx-0)' }}>
               天 · 地 · 人
@@ -450,7 +451,7 @@ export default function HomePage() {
       </section>
 
       {/* ══ 全站矩阵入口：排盘 / 合盘 / 古籍 / 百科 ══════════════ */}
-      <section className="py-20" style={{ borderTop: '1px solid var(--bdr)', background: 'var(--bg-1)' }}>
+      <section className="py-12 sm:py-20" style={{ borderTop: '1px solid var(--bdr)', background: 'var(--bg-1)' }}>
         <div className="container-page">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             {[
@@ -507,7 +508,7 @@ export default function HomePage() {
       <footer className="py-10 text-center" style={{ borderTop: '1px solid var(--bdr)' }}>
         <div className="container-page space-y-2.5">
           <p className="font-serif-cn text-xs tracking-[0.16em]" style={{ color: 'var(--tx-2)' }}>
-            紫微观星阁 · 基于倪海厦《天纪》与明代刊本整理 · 仅供文化研究与个人成长自省
+            司天台 · 基于倪海厦《天纪》与明代刊本整理 · 仅供文化研究与个人成长自省
           </p>
           <p className="text-xs" style={{ color: 'var(--tx-3)' }}>
             不构成医疗、投资、法律或重大决策建议 ·{' '}

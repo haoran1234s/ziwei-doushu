@@ -18,7 +18,7 @@ const CelestialChart3D = dynamic(() => import('./three/CelestialChart3D'), {
       className="rounded-2xl flex items-center justify-center text-xs font-mono-num h-[360px] sm:h-[460px] lg:h-[520px]"
       style={{ background: 'var(--bg-1)', border: '1px solid var(--bdr-med)', color: 'var(--tx-2)' }}
     >
-      正在点亮 3D 紫微天盘仪…
+      正在点亮 3D 司天星盘仪…
     </div>
   ),
 });
@@ -182,14 +182,15 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
   }, [showFlyingLines, selectedBranch, palaceMap, chart.palaces]);
 
   const shareUrl = typeof window !== 'undefined' ? window.location.href : '';
+  const orig = chart.birthInfo.origInput;
   const birthSummaryForShare = {
-    year: String(chart.birthInfo.year),
-    month: String(chart.birthInfo.month),
-    day: String(chart.birthInfo.day),
-    hour: String(chart.birthInfo.hour),
-    minute: '0',
+    year: String(orig?.year ?? chart.birthInfo.year),
+    month: String(orig?.month ?? chart.birthInfo.month),
+    day: String(orig?.day ?? chart.birthInfo.day),
+    hour: orig ? String(orig.clockHour) : '',
+    minute: orig ? String(orig.clockMinute) : '',
     gender: chart.birthInfo.gender,
-    city: chart.birthInfo.province,
+    city: chart.birthInfo.city || chart.birthInfo.province,
   };
 
   return (
@@ -205,27 +206,27 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
         onDaXianChange={setActiveDaXianIndex}
       />
 
-      {/* 观星工作台工具条：2D/3D切换 · 飞星连线 · 格局 · 藏书卡 */}
+      {/* 司天工作台工具条：2D/3D切换 · 飞星连线 · 格局 · 藏书卡 */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3">
         <div>
           <span className="text-[10px] font-mono-num tracking-[0.28em] uppercase" style={{ color: 'var(--tx-2)' }}>
-            ZIWEI WORKBENCH
+            SITIAN WORKBENCH
           </span>
           <h2 className="font-serif-cn text-base font-semibold tracking-[0.14em]" style={{ color: 'var(--tx-0)' }}>
-            {chart.birthInfo.name ? `${chart.birthInfo.name} · ` : ''}紫微斗数命盘
+            {chart.birthInfo.name ? `${chart.birthInfo.name} · ` : ''}司天十二宫星盘
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-1.5">
           {/* 2D / 3D 视图切换（带共享 layoutId 滑块） */}
           <div className="tab-container">
             <button
               type="button"
               onClick={() => setViewMode('2d')}
-              className="relative tab-item text-xs py-1 px-2.5"
+              className="relative tab-item text-xs min-h-[36px] sm:min-h-0 py-1.5 sm:py-1 px-3 sm:px-2.5"
               style={{
                 background: 'transparent',
-                color: viewMode === '2d' ? 'var(--tx-0)' : 'var(--tx-3)',
+                color: viewMode === '2d' ? 'var(--tx-0)' : 'var(--tx-2)',
                 fontWeight: viewMode === '2d' ? 600 : 400,
               }}
             >
@@ -242,10 +243,10 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
             <button
               type="button"
               onClick={() => setViewMode('3d')}
-              className="relative tab-item text-xs py-1 px-2.5"
+              className="relative tab-item text-xs min-h-[36px] sm:min-h-0 py-1.5 sm:py-1 px-3 sm:px-2.5"
               style={{
                 background: 'transparent',
-                color: viewMode === '3d' ? 'var(--tx-0)' : 'var(--tx-3)',
+                color: viewMode === '3d' ? 'var(--tx-0)' : 'var(--tx-2)',
                 fontWeight: viewMode === '3d' ? 600 : 400,
               }}
             >
@@ -265,7 +266,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
             type="button"
             whileTap={{ scale: 0.95 }}
             onClick={() => setShowFlyingLines(v => !v)}
-            className="text-xs px-2.5 py-1.5 rounded-lg border transition-colors"
+            className="text-xs min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-2 sm:py-1.5 rounded-lg border transition-colors"
             style={{
               background: showFlyingLines ? 'var(--ac-bg)' : 'var(--bg-1)',
               borderColor: showFlyingLines ? 'var(--ac-bdr)' : 'var(--bdr-med)',
@@ -279,7 +280,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
             type="button"
             whileTap={{ scale: 0.95 }}
             onClick={() => setShowSummaryCard(v => !v)}
-            className="text-xs px-2.5 py-1.5 rounded-lg border transition-colors"
+            className="text-xs min-h-[40px] sm:min-h-0 px-3 sm:px-2.5 py-2 sm:py-1.5 rounded-lg border transition-colors"
             style={{
               background: showSummaryCard ? 'var(--ac-bg)' : 'var(--bg-1)',
               borderColor: showSummaryCard ? 'var(--ac-bdr)' : 'var(--bdr-med)',
@@ -291,10 +292,9 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
 
           <motion.button
             type="button"
-            whileHover={{ y: -1 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => setShareOpen(true)}
-            className="text-xs px-3 py-1.5 rounded-lg border font-medium transition-colors"
+            className="text-xs min-h-[40px] sm:min-h-0 px-3.5 sm:px-3 py-2 sm:py-1.5 rounded-lg border font-medium transition-colors"
             style={{
               background: 'var(--ac)',
               borderColor: 'var(--ac)',
@@ -306,40 +306,29 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
         </div>
       </div>
 
-      {/* ── 主视窗：2D 十二宫格 OR 3D 紫微天盘仪（平滑切换） ── */}
-      <AnimatePresence mode="wait">
-        {viewMode === '3d' ? (
-          <motion.div
-            key="view-3d"
-            initial={{ opacity: 0, scale: 0.985 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.985 }}
-            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <CelestialChart3D
-              chart={chart}
-              selectedBranch={selectedBranch}
-              onPalaceSelect={(b) => selectBranch(b, true)}
-              showFlyingLines={showFlyingLines}
-            />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="view-2d"
-            initial={{ opacity: 0, scale: 0.985 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.985 }}
-            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="grid rounded-2xl overflow-hidden relative"
-            style={{
-              gridTemplateColumns: 'repeat(4, 1fr)',
-              gridTemplateRows: 'repeat(4, auto)',
-              gap: '1px',
-              background: 'var(--bdr-med)',
-              border: '1px solid var(--bdr-heavy)',
-              boxShadow: 'var(--sh-md)',
-            }}
-          >
+      {/* ── 主视窗：2D 十二宫格 OR 3D 紫微天盘仪（直切无 mode="wait" 阻塞，避免移动端 WebGL 卸载拖慢切回） ── */}
+      {viewMode === '3d' ? (
+        <div key="view-3d">
+          <CelestialChart3D
+            chart={chart}
+            selectedBranch={selectedBranch}
+            onPalaceSelect={(b) => selectBranch(b, true)}
+            showFlyingLines={showFlyingLines}
+          />
+        </div>
+      ) : (
+        <div
+          key="view-2d"
+          className="grid rounded-2xl overflow-hidden relative"
+          style={{
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            gridTemplateRows: 'repeat(4, auto)',
+            gap: '1px',
+            background: 'var(--bdr-med)',
+            border: '1px solid var(--bdr-heavy)',
+            boxShadow: 'var(--sh-md)',
+          }}
+        >
             {ANIMATION_ORDER.map((branch, i) => {
               const [row, col] = BRANCH_GRID_POS[branch];
               const palace = palaceMap[branch];
@@ -362,7 +351,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
                     isSelected={selectedBranch === branch}
                     isSanFang={!!(sanFangSet?.has(branch) && selectedBranch !== branch)}
                     isActiveDaXian={isDxPalace || (timeView !== 'daxian' && palace.isCurrentDaXian)}
-                    delay={i * 0.025}
+                    delay={Math.min(i * 0.01, 0.1)}
                     overlayStarSiHua={Object.keys(overlayData).length > 0 ? overlayData : undefined}
                     overlayLabel={overlayLabel}
                     onSiHuaClick={(starName, siHua) => onSiHuaClick?.(starName, siHua, timeView)}
@@ -397,14 +386,14 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
                 </g>
               </svg>
 
-              <div className="relative z-10 text-center space-y-1">
-                <div className="text-[10px] font-mono-num tracking-[0.28em]" style={{ color: 'var(--ac)' }}>
+              <div className="relative z-10 text-center space-y-0.5 sm:space-y-1">
+                <div className="text-[9px] sm:text-[10px] font-mono-num tracking-[0.16em] sm:tracking-[0.28em]" style={{ color: 'var(--ac)' }}>
                   ZI WEI · {chart.wuxingJuName}
                 </div>
-                <div className="font-serif-cn text-base font-bold tracking-[0.14em]" style={{ color: 'var(--tx-0)' }}>
+                <div className="font-serif-cn text-sm sm:text-base font-bold tracking-[0.1em] sm:tracking-[0.14em]" style={{ color: 'var(--tx-0)' }}>
                   {chart.birthInfo.name || (chart.birthInfo.gender === 'male' ? '乾造命盘' : '坤造命盘')}
                 </div>
-                <div className="flex items-center justify-center gap-3 text-xs font-mono-num" style={{ color: 'var(--tx-2)' }}>
+                <div className="flex items-center justify-center gap-2 sm:gap-3 text-[11px] sm:text-xs font-mono-num" style={{ color: 'var(--tx-2)' }}>
                   <span>命 <strong style={{ color: 'var(--ac)' }}>{BRANCHES[chart.mingGongBranch]}</strong></span>
                   <span>·</span>
                   <span>身 <strong style={{ color: 'var(--ke)' }}>{BRANCHES[chart.shenGongBranch]}</strong></span>
@@ -413,17 +402,17 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
 
               {currentDx && (
                 <div
-                  className="relative z-10 rounded-xl px-3.5 py-1.5 text-center"
+                  className="relative z-10 rounded-xl px-2 sm:px-3.5 py-1 sm:py-1.5 text-center max-w-full"
                   style={{
                     background: 'var(--ac-bg)',
                     border: '1px solid var(--ac-bdr)',
                   }}
                 >
-                  <div className="text-[10px] tracking-wider" style={{ color: 'var(--tx-2)' }}>
+                  <div className="text-[9px] sm:text-[10px] tracking-wider" style={{ color: 'var(--tx-2)' }}>
                     {timeView === 'daxian' ? '推演大限' : '当前大限'}
                   </div>
-                  <div className="text-sm font-semibold font-mono-num" style={{ color: 'var(--ac-dim)' }}>
-                    {currentDx.startAge}–{currentDx.endAge} 岁 · {currentDx.palaceName}
+                  <div className="text-xs sm:text-sm font-semibold font-mono-num" style={{ color: 'var(--ac-dim)' }}>
+                    {currentDx.startAge}–{currentDx.endAge}岁 · {currentDx.palaceName.replace('宫', '')}
                   </div>
                 </div>
               )}
@@ -500,19 +489,20 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
                               x2={beam.b[0]}
                               y2={beam.b[1]}
                               stroke="var(--ac)"
-                              strokeWidth="0.35"
-                              strokeDasharray="1.5 1.2"
+                              strokeWidth="1.2"
+                              vectorEffect="non-scaling-stroke"
+                              strokeDasharray="4 3"
                               initial={{ pathLength: 0, opacity: 0 }}
                               animate={{ pathLength: 1, opacity: beam.op }}
                               transition={{
-                                duration: 0.42,
-                                delay: bi * 0.04,
+                                duration: 0.36,
+                                delay: bi * 0.03,
                                 ease: [0.22, 1, 0.36, 1],
                               }}
                             />
                           ))}
 
-                          {/* 飞星四化贝塞尔弧线 */}
+                          {/* 飞星四化贝塞尔弧线（使用 non-scaling-stroke 避免窄屏高纵横比拉伸成“0”状变形圆圈） */}
                           {flyingArcs.map((arc, idx) => (
                             <g key={`arc-${arc.siHua}`}>
                               {!arc.isSelf && (
@@ -520,46 +510,31 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
                                   d={`M ${arc.pStart[0]} ${arc.pStart[1]} Q ${arc.ctrl[0]} ${arc.ctrl[1]} ${arc.pEnd[0]} ${arc.pEnd[1]}`}
                                   fill="none"
                                   stroke={arc.color}
-                                  strokeWidth="0.45"
+                                  strokeWidth="1.6"
+                                  vectorEffect="non-scaling-stroke"
                                   strokeLinecap="round"
                                   initial={{ pathLength: 0, opacity: 0 }}
-                                  animate={{ pathLength: 1, opacity: 0.8 }}
+                                  animate={{ pathLength: 1, opacity: 0.78 }}
                                   transition={{
-                                    duration: 0.52,
-                                    delay: 0.06 + idx * 0.07,
+                                    duration: 0.42,
+                                    delay: 0.04 + idx * 0.05,
                                     ease: [0.22, 1, 0.36, 1],
                                   }}
                                 />
                               )}
-                              <motion.circle
+                              <motion.ellipse
                                 cx={arc.pEnd[0]}
                                 cy={arc.pEnd[1]}
-                                r={arc.isSelf ? 1.5 : 1.05}
-                                fill="none"
-                                stroke={arc.color}
-                                strokeWidth="0.35"
-                                initial={{ scale: 0.5, opacity: 0.85 }}
-                                animate={{ scale: 2.1, opacity: 0 }}
-                                transition={{
-                                  duration: 0.65,
-                                  delay: 0.25 + idx * 0.07,
-                                  ease: [0.16, 1, 0.3, 1],
-                                }}
-                                style={{ transformOrigin: `${arc.pEnd[0]}px ${arc.pEnd[1]}px` }}
-                              />
-                              <motion.circle
-                                cx={arc.pEnd[0]}
-                                cy={arc.pEnd[1]}
-                                r={arc.isSelf ? 1.4 : 0.9}
+                                rx="0.55"
+                                ry="0.45"
                                 fill={arc.color}
-                                initial={{ scale: 0, opacity: 0 }}
-                                animate={{ scale: 1, opacity: 0.9 }}
+                                initial={{ opacity: 0 }}
+                                animate={{ opacity: 0.85 }}
                                 transition={{
-                                  duration: 0.22,
-                                  delay: arc.isSelf ? 0.05 : 0.32 + idx * 0.07,
+                                  duration: 0.2,
+                                  delay: arc.isSelf ? 0.04 : 0.24 + idx * 0.05,
                                   ease: [0.22, 1, 0.36, 1],
                                 }}
-                                style={{ transformOrigin: `${arc.pEnd[0]}px ${arc.pEnd[1]}px` }}
                               />
                             </g>
                           ))}
@@ -570,9 +545,8 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
                 </motion.div>
               )}
             </AnimatePresence>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
 
       {/* 图例与快捷键提示 */}
       <div className="mt-3 flex items-center justify-between gap-2 text-[11px] flex-wrap">
@@ -589,7 +563,7 @@ export default function ChartBoard({ chart, onStarSelect, onPalaceSelect, onSiHu
           ))}
         </div>
         <span className="text-[11px] font-mono-num" style={{ color: 'var(--tx-2)' }}>
-          点击宫位看三方四正与飞星 · 点击主星看原典详情<span className="hidden sm:inline"> · 方向键游走</span>
+          轻点宫位看三方飞星 · 轻点主星弹原典抽屉<span className="hidden sm:inline"> · 方向键游走</span>
         </span>
       </div>
 

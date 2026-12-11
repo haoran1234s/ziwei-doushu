@@ -24,7 +24,7 @@ type InspectPartKey = 'core' | 'equator' | 'ecliptic' | 'meridian' | 'alidade' |
 
 const PART_DETAILS: Record<InspectPartKey, { title: string; desc: string }> = {
   core: {
-    title: '紫微中枢星核',
+    title: '司天中枢星核',
     desc: '暗蓝宝石星核统摄南北斗十四主星，内含八十五点星尘脉动。',
   },
   equator: {
@@ -70,7 +70,7 @@ function ArmillaryFallbackSVG() {
 }
 
 /**
- * 首页主视觉 · 博物馆级「紫微浑天铜仪」
+ * 首页主视觉 · 博物馆级「司天浑天铜仪」
  * - 独立右栏视口居中渲染，彻底避免与左侧文案重叠
  * - 精致化多材质结构：车削阶梯铜座 + 十二宫石刻底座盘 + 4 组弧形撑拱 + 地平托环
  *   + 72 铆钉子午环 + 嵌黑曜石赤道环 + 黄道 12 星珠环 + 钛蓝内环 + 镀膜双筒窥管 + 宝石星核笼
@@ -527,6 +527,10 @@ export default function HeroArmillary3D() {
     let pointerX = 0;
     let pointerY = 0;
     let isDragging = false;
+    let pointerType: string = 'mouse';
+    let touchAxis: 'undecided' | 'horizontal' | 'vertical' = 'undecided';
+    let originX = 0;
+    let originY = 0;
     let dragStartX = 0;
     let dragStartY = 0;
     let dragMoved = 0;
@@ -561,12 +565,18 @@ export default function HeroArmillary3D() {
 
     const onPointerDown = (e: PointerEvent) => {
       isDragging = true;
+      pointerType = e.pointerType;
+      touchAxis = e.pointerType === 'touch' ? 'undecided' : 'horizontal';
+      originX = e.clientX;
+      originY = e.clientY;
       dragStartX = e.clientX;
       dragStartY = e.clientY;
       dragMoved = 0;
       updateNdc(e.clientX, e.clientY);
-      dom.setPointerCapture(e.pointerId);
-      dom.style.cursor = 'grabbing';
+      if (e.pointerType !== 'touch') {
+        dom.setPointerCapture(e.pointerId);
+        dom.style.cursor = 'grabbing';
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -577,9 +587,26 @@ export default function HeroArmillary3D() {
         dragMoved += Math.hypot(dx, dy);
         dragStartX = e.clientX;
         dragStartY = e.clientY;
+
+        if (pointerType === 'touch') {
+          if (touchAxis === 'undecided') {
+            const totalDx = Math.abs(e.clientX - originX);
+            const totalDy = Math.abs(e.clientY - originY);
+            if (totalDx + totalDy > 8) {
+              touchAxis = totalDx >= totalDy ? 'horizontal' : 'vertical';
+            }
+          }
+          // 触屏纵向滑页时主动让位，避免滚动卡滞；仅横向拨动旋转铜仪
+          if (touchAxis === 'vertical') return;
+          if (touchAxis === 'horizontal') {
+            targetYaw += dx * 0.0095;
+          }
+          return;
+        }
+
         targetYaw += dx * 0.0085;
         targetPitch = Math.max(-0.55, Math.min(0.55, targetPitch + dy * 0.0065));
-      } else {
+      } else if (e.pointerType === 'mouse') {
         hoveredPart = pickPart();
         dom.style.cursor = hoveredPart ? 'pointer' : 'grab';
       }
@@ -591,7 +618,8 @@ export default function HeroArmillary3D() {
       if (dom.hasPointerCapture(e.pointerId)) {
         dom.releasePointerCapture(e.pointerId);
       }
-      if (dragMoved < 6) {
+      const tapThreshold = e.pointerType === 'touch' ? 12 : 6;
+      if (dragMoved < tapThreshold) {
         updateNdc(e.clientX, e.clientY);
         const part = pickPart();
         if (part) {
@@ -599,6 +627,7 @@ export default function HeroArmillary3D() {
           pulseEnergy = 1;
         }
       }
+      touchAxis = 'undecided';
       dom.style.cursor = hoveredPart ? 'pointer' : 'grab';
     };
 
@@ -734,11 +763,11 @@ export default function HeroArmillary3D() {
       <div ref={containerRef} className="w-full h-full cursor-grab" />
 
       {/* 底部极简交互铭牌与控制胶囊（不遮挡核心仪象） */}
-      <div className="pointer-events-none absolute inset-x-2 bottom-2 flex flex-wrap items-end justify-between gap-2">
+      <div className="pointer-events-none absolute inset-x-1.5 sm:inset-x-2 bottom-1.5 sm:bottom-2 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-end justify-between gap-2">
         <div
-          className="pointer-events-auto max-w-[260px] rounded-xl px-3 py-2 backdrop-blur-md overflow-hidden"
+          className="pointer-events-auto sm:max-w-[260px] rounded-xl px-3 py-2 backdrop-blur-md overflow-hidden"
           style={{
-            background: 'color-mix(in srgb, var(--bg-1) 78%, transparent)',
+            background: 'color-mix(in srgb, var(--bg-1) 84%, transparent)',
             border: '1px solid var(--bdr-med)',
           }}
         >
@@ -759,7 +788,7 @@ export default function HeroArmillary3D() {
                 </motion.span>
                 <span>{partInfo.title}</span>
               </div>
-              <p className="text-[11px] leading-snug mt-0.5" style={{ color: 'var(--tx-2)' }}>
+              <p className="text-[11px] leading-snug mt-0.5 line-clamp-2 sm:line-clamp-none" style={{ color: 'var(--tx-2)' }}>
                 {partInfo.desc}
               </p>
             </motion.div>
@@ -767,17 +796,17 @@ export default function HeroArmillary3D() {
         </div>
 
         <div
-          className="pointer-events-auto flex items-center gap-1 rounded-full px-2 py-1 backdrop-blur-md text-[11px]"
+          className="pointer-events-auto flex items-center justify-between sm:justify-start gap-1 rounded-full px-2 py-1 backdrop-blur-md text-xs sm:text-[11px]"
           style={{
-            background: 'color-mix(in srgb, var(--bg-1) 80%, transparent)',
+            background: 'color-mix(in srgb, var(--bg-1) 86%, transparent)',
             border: '1px solid var(--bdr-med)',
-            color: 'var(--tx-2)',
+            color: 'var(--tx-1)',
           }}
         >
           <button
             type="button"
             onClick={() => setFastMode((v) => !v)}
-            className="px-2 py-0.5 rounded-full transition-all duration-150 active:scale-95 cursor-pointer"
+            className="min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1.5 sm:py-0.5 rounded-full transition-all duration-150 active:scale-95 cursor-pointer"
             style={{
               background: fastMode ? 'var(--ac-bg)' : 'transparent',
               color: fastMode ? 'var(--ac)' : 'var(--tx-2)',
@@ -789,7 +818,7 @@ export default function HeroArmillary3D() {
           <button
             type="button"
             onClick={() => setPaused((v) => !v)}
-            className="px-2 py-0.5 rounded-full transition-all duration-150 hover:text-[var(--tx-0)] active:scale-95 cursor-pointer"
+            className="min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1.5 sm:py-0.5 rounded-full transition-all duration-150 hover:text-[var(--tx-0)] active:scale-95 cursor-pointer"
             title={paused ? '继续运转' : '暂停运转'}
           >
             {paused ? '继续' : '暂停'}
@@ -800,7 +829,7 @@ export default function HeroArmillary3D() {
               controlsRef.current.zoomScale = Math.min(1.24, controlsRef.current.zoomScale + 0.12);
               controlsRef.current.triggerPulse();
             }}
-            className="px-1.5 py-0.5 rounded-full transition-all duration-150 hover:text-[var(--tx-0)] active:scale-90 cursor-pointer"
+            className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-2 sm:px-1.5 py-1.5 sm:py-0.5 rounded-full transition-all duration-150 hover:text-[var(--tx-0)] active:scale-90 cursor-pointer"
             aria-label="放大模型"
             title="放大"
           >
@@ -812,7 +841,7 @@ export default function HeroArmillary3D() {
               controlsRef.current.zoomScale = Math.max(0.78, controlsRef.current.zoomScale - 0.12);
               controlsRef.current.triggerPulse();
             }}
-            className="px-1.5 py-0.5 rounded-full transition-all duration-150 hover:text-[var(--tx-0)] active:scale-90 cursor-pointer"
+            className="min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 px-2 sm:px-1.5 py-1.5 sm:py-0.5 rounded-full transition-all duration-150 hover:text-[var(--tx-0)] active:scale-90 cursor-pointer"
             aria-label="缩小模型"
             title="缩小"
           >
@@ -826,7 +855,7 @@ export default function HeroArmillary3D() {
               setActivePart('core');
               controlsRef.current.resetView();
             }}
-            className="px-2 py-0.5 rounded-full transition-all duration-150 hover:text-[var(--tx-0)] active:scale-95 cursor-pointer"
+            className="min-h-[40px] sm:min-h-0 px-3 sm:px-2 py-1.5 sm:py-0.5 rounded-full transition-all duration-150 hover:text-[var(--tx-0)] active:scale-95 cursor-pointer"
             title="重置视角"
           >
             复位

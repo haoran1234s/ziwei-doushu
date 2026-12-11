@@ -43,16 +43,17 @@ type ViewportTier = 'desktop' | 'tablet' | 'mobile';
 function getCameraPreset(w: number, h: number): {
   tier: ViewportTier;
   pos: [number, number, number];
+  targetY: number;
   badgeScale: [number, number];
 } {
   const aspect = w / Math.max(h, 1);
-  if (aspect >= 1.15) {
-    return { tier: 'desktop', pos: [0, 8.6, 12.6], badgeScale: [2.05, 0.97] };
+  if (w < 540 || aspect < 0.95) {
+    return { tier: 'mobile', pos: [0, 12.6, 18.2], targetY: -0.75, badgeScale: [1.74, 0.82] };
   }
-  if (aspect >= 0.85) {
-    return { tier: 'tablet', pos: [0, 10.0, 14.4], badgeScale: [2.15, 1.01] };
+  if (aspect < 1.18) {
+    return { tier: 'tablet', pos: [0, 10.6, 15.2], targetY: -0.35, badgeScale: [1.98, 0.94] };
   }
-  return { tier: 'mobile', pos: [0, 11.4, 16.4], badgeScale: [2.25, 1.06] };
+  return { tier: 'desktop', pos: [0, 8.6, 12.6], targetY: 0, badgeScale: [2.05, 0.97] };
 }
 
 /**
@@ -69,11 +70,30 @@ export default function CelestialChart3D({
 }: CelestialChart3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [fallback, setFallback] = useState(false);
+  const [isTouchDevice, setIsTouchDevice] = useState(false);
+  const [orbitUnlocked, setOrbitUnlocked] = useState(false);
 
   const selectedRef = useRef(selectedBranch);
   selectedRef.current = selectedBranch;
   const onSelectRef = useRef(onPalaceSelect);
   onSelectRef.current = onPalaceSelect;
+  const orbitControlRef = useRef<{ controls: OrbitControls; dom: HTMLCanvasElement } | null>(null);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
+    setIsTouchDevice(coarse);
+    setOrbitUnlocked(!coarse);
+  }, []);
+
+  // 同步触屏轨道拖拽锁（锁定时允许页面顺畅纵向滚动，轻点仍可拾取宫位）
+  useEffect(() => {
+    const entry = orbitControlRef.current;
+    if (!entry) return;
+    const enabled = !isTouchDevice || orbitUnlocked;
+    entry.controls.enabled = enabled;
+    entry.dom.style.touchAction = enabled ? 'none' : 'pan-y';
+  }, [isTouchDevice, orbitUnlocked]);
 
   const palaceByBranch = useMemo(() => {
     const map: Record<number, Palace> = {};
@@ -119,9 +139,15 @@ export default function CelestialChart3D({
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
     controls.minDistance = 6.2;
-    controls.maxDistance = 22;
+    controls.maxDistance = 26;
     controls.maxPolarAngle = Math.PI * 0.47;
     controls.minPolarAngle = 0.22;
+    controls.target.set(0, currentPreset.targetY, 0);
+    controls.update();
+    const initialCoarse = window.matchMedia('(pointer: coarse)').matches;
+    controls.enabled = !initialCoarse;
+    renderer.domElement.style.touchAction = initialCoarse ? 'pan-y' : 'none';
+    orbitControlRef.current = { controls, dom: renderer.domElement };
 
     // ── 工作室布光 ──
     const keyLight = new THREE.DirectionalLight(0xffe1a6, 2.3);
@@ -508,7 +534,8 @@ export default function CelestialChart3D({
 
     const onPointerUp = (e: PointerEvent) => {
       const dist = Math.hypot(e.clientX - pointerDown.x, e.clientY - pointerDown.y);
-      if (dist > 6) return;
+      const tapLimit = e.pointerType === 'touch' ? 12 : 6;
+      if (dist > tapLimit) return;
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -542,7 +569,7 @@ export default function CelestialChart3D({
       if (nextPreset.tier !== currentPreset.tier) {
         currentPreset = nextPreset;
         camera.position.set(...nextPreset.pos);
-        controls.target.set(0, 0, 0);
+        controls.target.set(0, nextPreset.targetY, 0);
         controls.update();
         for (const sp of badgeSprites) {
           sp.scale.set(nextPreset.badgeScale[0], nextPreset.badgeScale[1], 1);
@@ -578,7 +605,7 @@ export default function CelestialChart3D({
       const h = container.clientHeight || 520;
       currentPreset = getCameraPreset(w, h);
       camera.position.set(...currentPreset.pos);
-      controls.target.set(0, 0, 0);
+      controls.target.set(0, currentPreset.targetY, 0);
       controls.update();
       for (const sp of badgeSprites) {
         sp.scale.set(currentPreset.badgeScale[0], currentPreset.badgeScale[1], 1);
@@ -595,6 +622,7 @@ export default function CelestialChart3D({
       window.removeEventListener('resize', onResize);
       renderer.domElement.removeEventListener('pointerdown', onPointerDown);
       renderer.domElement.removeEventListener('pointerup', onPointerUp);
+      orbitControlRef.current = null;
       controls.dispose();
       pillarGeo.dispose();
       crystalGeo.dispose();
@@ -655,22 +683,39 @@ export default function CelestialChart3D({
       }}
     >
       <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
-      <button
-        type="button"
-        onClick={() => {
-          const el = containerRef.current as unknown as { __resetView?: () => void } | null;
-          el?.__resetView?.();
-        }}
-        className="absolute top-3 right-3 px-3 py-1.5 rounded-full text-xs font-mono-num font-medium"
-        style={{
-          background: 'color-mix(in srgb, var(--bg-0) 90%, transparent)',
-          border: '1px solid var(--bdr-heavy)',
-          color: 'var(--tx-0)',
-          backdropFilter: 'blur(8px)',
-        }}
-      >
-        复位视角
-      </button>
+      <div className="absolute top-3 right-3 flex items-center gap-2">
+        {isTouchDevice && (
+          <button
+            type="button"
+            onClick={() => setOrbitUnlocked((v) => !v)}
+            className="min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors"
+            style={{
+              background: orbitUnlocked ? 'var(--ac)' : 'color-mix(in srgb, var(--bg-0) 92%, transparent)',
+              border: `1px solid ${orbitUnlocked ? 'var(--ac)' : 'var(--bdr-heavy)'}`,
+              color: orbitUnlocked ? 'var(--bg-0)' : 'var(--ac)',
+              backdropFilter: 'blur(8px)',
+            }}
+          >
+            {orbitUnlocked ? '完成旋转（恢复滑页）' : '解锁 3D 旋转'}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            const el = containerRef.current as unknown as { __resetView?: () => void } | null;
+            el?.__resetView?.();
+          }}
+          className="min-h-[38px] sm:min-h-0 px-3.5 sm:px-3 py-1.5 rounded-full text-xs font-mono-num font-medium"
+          style={{
+            background: 'color-mix(in srgb, var(--bg-0) 90%, transparent)',
+            border: '1px solid var(--bdr-heavy)',
+            color: 'var(--tx-0)',
+            backdropFilter: 'blur(8px)',
+          }}
+        >
+          复位视角
+        </button>
+      </div>
       <div
         className="absolute bottom-2.5 left-2.5 right-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-3 py-2 rounded-xl text-[11px] pointer-events-none"
         style={{
@@ -681,7 +726,9 @@ export default function CelestialChart3D({
         }}
       >
         <span className="hidden sm:inline">拖拽旋转天盘仪 · 滚轮缩放 · 点击任意水晶星柱同步驱动 AI 解读</span>
-        <span className="sm:hidden">单指旋转 · 双指缩放 · 点宫位看解读</span>
+        <span className="sm:hidden">
+          {orbitUnlocked ? '单指旋转 · 双指缩放 · 轻点宫位看解读' : '上下滑页流畅 · 轻点宫位看解读 · 点右上解锁旋转'}
+        </span>
         <span className="font-mono-num font-medium" style={{ color: 'var(--ac)' }}>
           {selectedBranch !== null ? `${palaceByBranch[selectedBranch]?.name || ''} · 三方四正光束` : '十二宫天盘总览'}
         </span>

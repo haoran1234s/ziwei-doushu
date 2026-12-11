@@ -65,11 +65,11 @@ export default function ClassicReaderBody({ paragraphs }: ClassicReaderBodyProps
     <div>
       {/* 阅读控制条 */}
       <div
-        className="flex flex-wrap items-center justify-between gap-3 mb-5 px-4 py-3 rounded-xl"
+        className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 mb-4 sm:mb-5 px-3.5 sm:px-4 py-2.5 sm:py-3 rounded-xl"
         style={{ background: 'var(--bg-1)', border: '1px solid var(--bdr)' }}
       >
         <div className="flex items-center gap-2 text-xs">
-          <span style={{ color: 'var(--tx-3)' }}>字号</span>
+          <span style={{ color: 'var(--tx-2)' }}>字号</span>
           <div className="tab-container">
             {(['sm', 'md', 'lg'] as const).map((sz) => {
               const active = fontSize === sz;
@@ -78,10 +78,10 @@ export default function ClassicReaderBody({ paragraphs }: ClassicReaderBodyProps
                   key={sz}
                   type="button"
                   onClick={() => setFontSize(sz)}
-                  className="relative tab-item text-xs py-1 px-2.5"
+                  className="relative tab-item text-xs min-h-[36px] sm:min-h-0 py-1.5 sm:py-1 px-3 sm:px-2.5"
                   style={{
                     background: 'transparent',
-                    color: active ? 'var(--tx-0)' : 'var(--tx-3)',
+                    color: active ? 'var(--tx-0)' : 'var(--tx-2)',
                     fontWeight: active ? 600 : 400,
                   }}
                 >
@@ -100,17 +100,17 @@ export default function ClassicReaderBody({ paragraphs }: ClassicReaderBodyProps
           </div>
         </div>
 
-        <div className="flex items-center gap-3 text-xs">
-          <span style={{ color: 'var(--tx-3)' }}>点击高亮星曜可查释义</span>
+        <div className="flex items-center gap-2.5 sm:gap-3 text-xs">
+          <span className="hidden sm:inline" style={{ color: 'var(--tx-3)' }}>点击高亮星曜可查释义</span>
           <motion.button
             type="button"
             whileTap={{ scale: 0.96 }}
             onClick={() => setShowNotes((v) => !v)}
-            className="px-3 py-1 rounded-full border text-xs transition-colors"
+            className="min-h-[38px] sm:min-h-0 px-3.5 sm:px-3 py-1.5 sm:py-1 rounded-full border text-xs transition-colors"
             style={{
               borderColor: showNotes ? 'var(--ac-bdr)' : 'var(--bdr-med)',
               background: showNotes ? 'var(--ac-bg)' : 'transparent',
-              color: showNotes ? 'var(--ac)' : 'var(--tx-2)',
+              color: showNotes ? 'var(--ac)' : 'var(--tx-1)',
             }}
           >
             {showNotes ? '隐去白话批注' : '显示白话批注'}
@@ -118,23 +118,26 @@ export default function ClassicReaderBody({ paragraphs }: ClassicReaderBodyProps
         </div>
       </div>
 
-      {/* 术语浮窗卡 */}
+      {/* 术语浮窗卡（桌面端行内顶置，移动端固定吸底浮层确保长文任意位置点击立即可见） */}
       <AnimatePresence mode="wait">
         {activeTerm && termInfo && (
           <motion.div
             key={activeTerm}
-            initial={{ opacity: 0, y: -8, scale: 0.99 }}
+            initial={{ opacity: 0, y: 16, scale: 0.99 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.99 }}
+            exit={{ opacity: 0, y: 14, scale: 0.99 }}
             transition={{ duration: 0.22, ease: MOTION.easeOutExpo }}
-            className="mb-5 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+            className="fixed inset-x-3 z-[85] md:static md:inset-x-auto md:z-auto md:mb-5 p-4 rounded-2xl md:rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg md:shadow-none"
             style={{
-              background: 'var(--ac-bg)',
+              bottom: 'calc(var(--mobile-nav-h) + var(--safe-bottom) + 10px)',
+              background: 'color-mix(in srgb, var(--bg-1) 96%, var(--ac-bg))',
               border: '1px solid var(--ac-bdr)',
+              backdropFilter: 'blur(14px)',
+              WebkitBackdropFilter: 'blur(14px)',
             }}
           >
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
+            <div className="space-y-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
                 <span className="font-serif-cn text-base font-bold" style={{ color: 'var(--ac-dim)' }}>
                   {termInfo.title}
                 </span>
@@ -153,7 +156,7 @@ export default function ClassicReaderBody({ paragraphs }: ClassicReaderBodyProps
               {termInfo.href && (
                 <Link
                   href={termInfo.href}
-                  className="group text-xs px-3 py-1.5 rounded-full no-underline font-medium inline-flex items-center gap-1"
+                  className="group min-h-[38px] text-xs px-3.5 py-2 rounded-full no-underline font-medium inline-flex items-center gap-1"
                   style={{ background: 'var(--ac)', color: 'var(--bg-0)' }}
                 >
                   <span>查十三宫论断</span>
@@ -164,8 +167,8 @@ export default function ClassicReaderBody({ paragraphs }: ClassicReaderBodyProps
                 type="button"
                 whileTap={{ scale: 0.95 }}
                 onClick={() => setActiveTerm(null)}
-                className="text-xs px-2.5 py-1.5 rounded-full border"
-                style={{ borderColor: 'var(--bdr-med)', color: 'var(--tx-2)' }}
+                className="min-h-[38px] text-xs px-3.5 py-2 rounded-full border"
+                style={{ borderColor: 'var(--bdr-med)', color: 'var(--tx-1)', background: 'var(--bg-0)' }}
               >
                 收起
               </motion.button>
@@ -176,22 +179,22 @@ export default function ClassicReaderBody({ paragraphs }: ClassicReaderBodyProps
 
       {/* 原典正文卡片 */}
       <div
-        className="card-glass rounded-2xl"
-        style={{ padding: '32px 28px', border: '1px solid var(--bdr-med)' }}
+        className="card-glass rounded-2xl p-4 sm:p-7"
+        style={{ border: '1px solid var(--bdr-med)' }}
       >
         {renderedParagraphs.map((p, i) => (
           <div
             key={p.id}
             id={p.id}
             style={{
-              marginBottom: i === renderedParagraphs.length - 1 ? 0 : '22px',
-              paddingBottom: i === renderedParagraphs.length - 1 ? 0 : '22px',
+              marginBottom: i === renderedParagraphs.length - 1 ? 0 : '20px',
+              paddingBottom: i === renderedParagraphs.length - 1 ? 0 : '20px',
               borderBottom: i === renderedParagraphs.length - 1 ? 'none' : '1px dashed var(--bdr-med)',
               scrollMarginTop: '88px',
             }}
           >
-            <div className="flex items-baseline gap-3.5">
-              <span className="font-mono-num text-xs font-semibold min-w-[26px]" style={{ color: 'var(--ac)' }}>
+            <div className="flex items-baseline gap-2.5 sm:gap-3.5">
+              <span className="font-mono-num text-xs font-semibold min-w-[22px] sm:min-w-[26px]" style={{ color: 'var(--ac)' }}>
                 {String(p.idx).padStart(2, '0')}
               </span>
               <p
@@ -199,7 +202,7 @@ export default function ClassicReaderBody({ paragraphs }: ClassicReaderBodyProps
                 style={{
                   fontSize: fontSizePx,
                   color: 'var(--tx-0)',
-                  lineHeight: 2,
+                  lineHeight: 1.95,
                   letterSpacing: '0.04em',
                 }}
               >
@@ -215,8 +218,8 @@ export default function ClassicReaderBody({ paragraphs }: ClassicReaderBodyProps
                         color: activeTerm === seg ? 'var(--ac-dim)' : 'var(--ac)',
                         background: activeTerm === seg ? 'var(--ac-bg)' : 'transparent',
                         border: 'none',
-                        padding: '0 2px',
-                        borderRadius: '3px',
+                        padding: '2px 3px',
+                        borderRadius: '4px',
                       }}
                     >
                       {seg}
@@ -235,16 +238,11 @@ export default function ClassicReaderBody({ paragraphs }: ClassicReaderBodyProps
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.2, ease: MOTION.easeOutQuart }}
+                  className="mt-2.5 ml-0 sm:ml-[38px] px-3 sm:px-3.5 py-2.5 rounded-lg text-[13.5px] sm:text-[13px] leading-[1.8]"
                   style={{
-                    marginTop: '10px',
-                    marginLeft: '38px',
-                    padding: '10px 14px',
                     background: 'var(--bg-1)',
                     border: '1px solid var(--bdr)',
-                    borderRadius: '8px',
-                    fontSize: '13px',
                     color: 'var(--tx-2)',
-                    lineHeight: 1.8,
                   }}
                 >
                   <span className="text-[11px] font-semibold mr-2" style={{ color: 'var(--ac)' }}>白话</span>
@@ -260,16 +258,11 @@ export default function ClassicReaderBody({ paragraphs }: ClassicReaderBodyProps
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -4 }}
                   transition={{ duration: 0.2, ease: MOTION.easeOutQuart }}
+                  className="mt-2 ml-0 sm:ml-[38px] px-3 sm:px-3.5 py-2.5 rounded-lg text-[13.5px] sm:text-[13px] leading-[1.8]"
                   style={{
-                    marginTop: '8px',
-                    marginLeft: '38px',
-                    padding: '10px 14px',
                     background: 'color-mix(in srgb, var(--quan) 9%, transparent)',
                     border: '1px solid color-mix(in srgb, var(--quan) 25%, transparent)',
-                    borderRadius: '8px',
-                    fontSize: '13px',
                     color: 'var(--tx-1)',
-                    lineHeight: 1.8,
                   }}
                 >
                   <span className="text-[11px] font-semibold mr-2" style={{ color: 'var(--quan)' }}>倪师注</span>

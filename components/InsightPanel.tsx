@@ -530,16 +530,21 @@ export default function InsightPanel({
     }
   };
 
-  // Esc 退出全屏放大模式
+  // Esc 退出全屏放大模式，并在打开期间锁定底层滚动
   useEffect(() => {
     if (!expanded) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setExpanded(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
   }, [expanded]);
 
   // 卸载时中止未完成请求
@@ -842,11 +847,14 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
   const fontCls = FONT_SCALE_CLASSES[fontScale];
 
   const panelClassName = expanded
-    ? 'flex flex-col w-[min(980px,96vw)] h-[min(90dvh,900px)] min-h-0 min-w-0 rounded-2xl overflow-hidden card-glass'
+    ? 'flex flex-col w-full h-[100dvh] sm:w-[min(980px,96vw)] sm:h-[min(90dvh,900px)] min-h-0 min-w-0 rounded-none sm:rounded-2xl overflow-hidden card-glass'
     : 'flex flex-col h-[min(44rem,80dvh)] min-h-0 min-w-0 rounded-xl overflow-hidden card-glass';
 
   const panelNode = (
-    <div className={panelClassName}>
+    <div
+      className={panelClassName}
+      style={expanded ? { paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' } : undefined}
+    >
       {/* ── 顶部控制栏 + 专题按钮（全组件唯一两个 flex-shrink-0 之一） ── */}
       <div className="flex-shrink-0 px-3 pt-2.5 pb-2.5 space-y-2" style={{ borderBottom: '1px solid var(--t-border)' }}>
         <div className="flex items-center justify-between gap-2 min-w-0">
@@ -862,7 +870,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
             </span>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-1 shrink-0">
             {/* 字号调节 */}
             <div
               className="inline-flex items-center rounded-lg p-0.5"
@@ -881,10 +889,10 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
                     key={item.key}
                     type="button"
                     onClick={() => changeFontScale(item.key)}
-                    className="px-1.5 py-0.5 text-[11px] rounded-md transition-colors cursor-pointer"
+                    className="min-h-[38px] sm:min-h-0 px-2.5 sm:px-1.5 py-1.5 sm:py-0.5 text-xs sm:text-[11px] rounded-md transition-colors cursor-pointer"
                     style={{
                       background: active ? 'var(--ac-bg)' : 'transparent',
-                      color: active ? 'var(--ac-dim)' : 'var(--tx-3)',
+                      color: active ? 'var(--ac-dim)' : 'var(--tx-2)',
                       fontWeight: active ? 600 : 400,
                     }}
                     title={`切换为${item.label}号字体`}
@@ -900,7 +908,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
               type="button"
               onClick={handleClearChat}
               disabled={messages.length === 0 && !loading}
-              className="px-2 py-1 rounded-lg text-[11px] transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed hover:border-[var(--ac)]"
+              className="min-h-[38px] sm:min-h-0 px-2.5 sm:px-2 py-1.5 sm:py-1 rounded-lg text-xs sm:text-[11px] transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed hover:border-[var(--ac)] active:bg-[var(--ac-bg)]"
               style={{
                 background: 'var(--bg-1)',
                 border: '1px solid var(--bdr)',
@@ -915,13 +923,13 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium transition-colors cursor-pointer hover:border-[var(--ac)]"
+              className="inline-flex items-center gap-1 min-h-[38px] sm:min-h-0 px-2.5 sm:px-2 py-1.5 sm:py-1 rounded-lg text-xs sm:text-[11px] font-medium transition-colors cursor-pointer hover:border-[var(--ac)] active:bg-[var(--ac-bg)]"
               style={{
                 background: expanded ? 'var(--ac-bg)' : 'var(--bg-1)',
                 border: `1px solid ${expanded ? 'var(--ac-bdr)' : 'var(--bdr)'}`,
                 color: expanded ? 'var(--ac-dim)' : 'var(--tx-1)',
               }}
-              title={expanded ? '退出宽屏模式 (Esc)' : '放大对话框以获得更佳阅读体验'}
+              title={expanded ? '退出全屏模式 (Esc)' : '放大对话框以获得更佳阅读体验'}
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 {expanded ? (
@@ -930,7 +938,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
                   <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
                 )}
               </svg>
-              <span>{expanded ? '收起' : '放大'}</span>
+              <span>{expanded ? '收起' : '全屏'}</span>
             </button>
           </div>
         </div>
@@ -946,7 +954,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
                 whileTap={{ scale: 0.96 }}
                 onClick={() => handleTopicClick(t.key)}
                 disabled={loading}
-                className="relative py-1.5 text-xs font-medium rounded-lg transition-colors duration-150 disabled:opacity-40 cursor-pointer"
+                className="relative min-h-[42px] sm:min-h-0 py-2.5 sm:py-1.5 text-xs font-medium rounded-lg transition-colors duration-150 disabled:opacity-40 cursor-pointer"
                 style={{
                   border: `1px solid ${isActive ? 'var(--ac-bdr)' : 'var(--t-border)'}`,
                   color: isActive ? 'var(--ac-dim)' : 'var(--tx-2)',
@@ -1233,7 +1241,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
                 {msg.generatedCharts && msg.generatedCharts.length > 0 && (
                   <div className="mt-3 space-y-2">
                     <div className="text-xs font-mono-num" style={{ color: 'var(--tx-3)' }}>
-                      已实时排演命盘（可切换至左侧工作台查看星曜）：
+                      已实时排演命盘（可一键切换至命盘工作台查看星曜）：
                     </div>
                     <div className="grid grid-cols-1 gap-2">
                       {msg.generatedCharts.map((item, cIdx) => {
@@ -1303,11 +1311,11 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
                 handleSend();
               }
             }}
-            placeholder="输入生辰排盘、时段定盘或追问（Enter 发送 / Shift+Enter 换行）"
+            placeholder="输入生辰排盘、时段定盘或追问命盘…"
             disabled={loading}
-            className="flex-1 min-w-0 rounded-xl px-3 py-2 text-sm leading-relaxed focus:outline-none transition-colors resize-none overflow-y-auto"
+            className="flex-1 min-w-0 rounded-xl px-3.5 py-2.5 text-base sm:text-sm leading-relaxed focus:outline-none transition-colors resize-none overflow-y-auto"
             style={{
-              minHeight: '40px',
+              minHeight: '44px',
               maxHeight: '128px',
               background: 'var(--t-card)',
               border: '1px solid var(--t-border)',
@@ -1319,7 +1327,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
               type="button"
               whileTap={{ scale: 0.95 }}
               onClick={stopGeneration}
-              className="px-3.5 h-10 rounded-xl text-sm font-medium shrink-0 whitespace-nowrap cursor-pointer transition-opacity"
+              className="px-4 h-11 rounded-xl text-sm font-medium shrink-0 whitespace-nowrap cursor-pointer transition-opacity"
               style={{
                 background: 'color-mix(in srgb, var(--ji) 15%, transparent)',
                 border: '1px solid color-mix(in srgb, var(--ji) 45%, transparent)',
@@ -1334,7 +1342,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
               whileTap={{ scale: 0.95 }}
               onClick={handleSend}
               disabled={!input.trim()}
-              className="px-4 h-10 rounded-xl text-sm font-medium shrink-0 whitespace-nowrap cursor-pointer transition-opacity disabled:opacity-35 disabled:cursor-not-allowed"
+              className="px-4 h-11 rounded-xl text-sm font-medium shrink-0 whitespace-nowrap cursor-pointer transition-opacity disabled:opacity-35 disabled:cursor-not-allowed"
               style={{
                 background: 'var(--ac-bg)',
                 border: '1px solid var(--ac-bdr)',
@@ -1352,7 +1360,7 @@ ${selectedSiHua.starName}化${selectedSiHua.siHua}落在【${palaceName}】，�
   if (expanded) {
     return (
       <div
-        className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+        className="fixed inset-0 z-[100] flex items-center justify-center p-0 sm:p-6"
         style={{
           background: 'rgba(7, 11, 18, 0.72)',
           backdropFilter: 'blur(8px)',

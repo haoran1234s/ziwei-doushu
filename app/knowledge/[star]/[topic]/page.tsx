@@ -221,7 +221,7 @@ export default async function KnowledgePage({ params }: { params: Promise<{ star
                   <Link
                     key={t}
                     href={`/knowledge/${slug}/${t}`}
-                    className="text-xs px-3 py-1.5 rounded-full no-underline transition-all duration-200 hover:border-[var(--ac)] hover:-translate-y-0.5"
+                    className="inline-flex items-center min-h-[36px] sm:min-h-0 text-xs px-3 py-1.5 rounded-full no-underline transition-colors duration-200 hover:border-[var(--ac)] active:bg-[var(--ac-bg)]"
                     style={{
                       background: 'var(--bg-1)',
                       border: '1px solid var(--bdr-med)',
@@ -244,7 +244,7 @@ export default async function KnowledgePage({ params }: { params: Promise<{ star
                 <Link
                   key={s}
                   href={`/knowledge/${STAR_TO_SLUG[s]}/${topic}`}
-                  className="text-xs px-3 py-1.5 rounded-full no-underline transition-all duration-200 hover:border-[var(--ac)] hover:-translate-y-0.5"
+                  className="inline-flex items-center min-h-[36px] sm:min-h-0 text-xs px-3 py-1.5 rounded-full no-underline transition-colors duration-200 hover:border-[var(--ac)] active:bg-[var(--ac-bg)]"
                   style={{
                     background: 'var(--bg-1)',
                     border: '1px solid var(--bdr-med)',
@@ -288,11 +288,10 @@ function Section({ title, children, accent, minimal }: { title: string; children
         {title}
       </h2>
       <div
-        className="card-glass rounded-xl"
+        className={`card-glass rounded-xl ${minimal ? 'p-4 sm:px-[18px] sm:py-4' : 'p-4 sm:px-6 sm:py-[22px]'}`}
         style={{
           background: accent ? 'var(--ac-bg)' : 'var(--bg-card)',
           border: `1px solid ${accent ? 'var(--ac-bdr)' : 'var(--bdr-med)'}`,
-          padding: minimal ? '16px 18px' : '22px 24px',
         }}
       >
         {children}

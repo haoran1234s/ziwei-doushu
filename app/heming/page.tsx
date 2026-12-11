@@ -78,6 +78,7 @@ export default function HemingPage() {
   const [formA, setFormA] = useState<BirthFormState | null>(null);
   const [formB, setFormB] = useState<BirthFormState | null>(null);
   const [hoveredBranchA, setHoveredBranchA] = useState<number | null>(null);
+  const [mobilePartner, setMobilePartner] = useState<'A' | 'B'>('A');
 
   // ─── AI 合盘分析状态 ─────────────────────────────────────
   const [analysis, setAnalysis] = useState('');
@@ -187,19 +188,36 @@ export default function HemingPage() {
     ? chartA.palaces.find(p => p.branch === activeBranchA) ?? null
     : null;
 
-  const resonanceTargets = (() => {
-    if (!activePalaceA || !chartB) return new Map<number, { label: string; color: string; star: string }[]>();
+  const resonanceList = (() => {
+    if (!activePalaceA || !chartB) return [] as Array<{ label: string; color: string; star: string; targetName: string; branch: number }>;
     const stars = SI_HUA_TABLE[activePalaceA.stem] || [];
-    const map = new Map<number, { label: string; color: string; star: string }[]>();
+    const list: Array<{ label: string; color: string; star: string; targetName: string; branch: number }> = [];
     stars.forEach((starName, idx) => {
       const dst = chartB.palaces.find(p => p.stars.some(s => s.name === starName));
       if (!dst) return;
-      const list = map.get(dst.branch) || [];
-      list.push({ label: SIHUA_TAGS[idx].label, color: SIHUA_TAGS[idx].color, star: starName });
-      map.set(dst.branch, list);
+      list.push({
+        label: SIHUA_TAGS[idx].label,
+        color: SIHUA_TAGS[idx].color,
+        star: starName,
+        targetName: dst.name,
+        branch: dst.branch,
+      });
+    });
+    return list;
+  })();
+
+  const resonanceTargets = (() => {
+    const map = new Map<number, { label: string; color: string; star: string }[]>();
+    resonanceList.forEach((item) => {
+      const list = map.get(item.branch) || [];
+      list.push({ label: item.label, color: item.color, star: item.star });
+      map.set(item.branch, list);
     });
     return map;
   })();
+
+  const readyA = isFormReady(formA);
+  const readyB = isFormReady(formB);
 
   const handlePreviewDualCharts = async () => {
     setFormError(null);
@@ -221,12 +239,12 @@ export default function HemingPage() {
     <div style={{ minHeight: '100vh', background: 'var(--bg-0)' }}>
       <ReadingProgressBar />
 
-      <div className="container-page py-8 sm:py-10 pb-20">
+      <div className="container-page py-6 sm:py-10 pb-16 sm:pb-20">
         {/* 标题 */}
-        <ObservatoryReveal className="text-center mb-8">
+        <ObservatoryReveal className="text-center mb-6 sm:mb-8">
           <div className="label-section mb-2">DUAL OBSERVATORY · 双盘共参</div>
-          <h1 className="font-serif-cn text-3xl sm:text-4xl font-bold tracking-[0.14em] mb-2" style={{ color: 'var(--tx-0)' }}>
-            紫微合盘
+          <h1 className="font-serif-cn text-2xl sm:text-4xl font-bold tracking-[0.14em] mb-2" style={{ color: 'var(--tx-0)' }}>
+            双盘共振合参
           </h1>
           <p className="text-sm max-w-xl mx-auto leading-relaxed" style={{ color: 'var(--tx-2)' }}>
             并排起出双方命盘，直观推演命宫、夫妻宫与互飞四化共振关系，支持情感、合伙与亲子深度合参。
@@ -242,47 +260,122 @@ export default function HemingPage() {
           <HemingResonance3D chartA={chartA} chartB={chartB} analyzing={analyzing} />
         </motion.div>
 
-        {/* 双栏表单 */}
+        {/* 移动端甲/乙生辰分段切换器（避免双表单纵向长达 3 屏，切页不丢已填内容） */}
+        <div
+          className="lg:hidden grid grid-cols-2 gap-1.5 p-1 rounded-xl mb-4"
+          style={{ background: 'var(--bg-1)', border: '1px solid var(--bdr-med)' }}
+          role="tablist"
+          aria-label="切换甲乙双方生辰表单"
+        >
+          {([
+            { key: 'A' as const, label: '甲方生辰', ready: readyA, accent: 'var(--ac)' },
+            { key: 'B' as const, label: '乙方生辰', ready: readyB, accent: 'var(--ke)' },
+          ]).map((tab) => {
+            const active = mobilePartner === tab.key;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setMobilePartner(tab.key)}
+                className="relative min-h-[44px] px-3 py-2 rounded-lg text-xs font-medium flex items-center justify-center gap-2 transition-colors"
+                style={{ color: active ? 'var(--tx-0)' : 'var(--tx-2)' }}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="heming-partner-tab"
+                    transition={MOTION.springSnappy}
+                    className="absolute inset-0 rounded-lg pointer-events-none"
+                    style={{
+                      background: 'var(--bg-card)',
+                      border: `1px solid ${tab.accent}`,
+                      boxShadow: 'var(--sh-xs)',
+                    }}
+                  />
+                )}
+                <span className="relative z-10">{tab.label}</span>
+                <span
+                  className="relative z-10 text-[10px] font-mono-num px-1.5 py-0.5 rounded-full"
+                  style={{
+                    background: tab.ready ? 'color-mix(in srgb, var(--lu) 15%, transparent)' : 'var(--bg-2)',
+                    color: tab.ready ? 'var(--lu)' : 'var(--tx-3)',
+                  }}
+                >
+                  {tab.ready ? '✓ 已填' : '待填'}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* 双栏表单（去除嵌套卡片，桌面双列，移动端按分段显隐保持输入态不丢失） */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-6">
           <motion.div
             initial={{ opacity: 0, x: -12 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.45, delay: 0.08, ease: MOTION.easeOutExpo }}
-            style={cardStyle}
+            className={`rounded-[18px] p-4 sm:p-5 ${mobilePartner === 'A' ? 'block' : 'hidden lg:block'}`}
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--bdr-med)',
+            }}
           >
-            <span className="font-mono-num" style={labelStyle}>PARTNER A · 甲方生辰</span>
-            <BirthForm hideSubmit onSubmit={() => {}} onFormSave={setFormA} />
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="font-mono-num" style={{ ...labelStyle, marginBottom: 0 }}>PARTNER A · 甲方生辰</span>
+              {readyA && (
+                <span className="text-[11px] font-mono-num" style={{ color: 'var(--lu)' }}>✓ 已就绪</span>
+              )}
+            </div>
+            <BirthForm embedded hideSubmit onSubmit={() => {}} onFormSave={setFormA} />
+            <div className="lg:hidden mt-4 pt-3 flex justify-end" style={{ borderTop: '1px solid var(--bdr)' }}>
+              <button
+                type="button"
+                onClick={() => setMobilePartner('B')}
+                className="btn-ghost min-h-[42px] py-2 px-4 text-xs"
+              >
+                <span>继续填写乙方生辰</span>
+                <span>→</span>
+              </button>
+            </div>
           </motion.div>
 
           <motion.div
             initial={{ opacity: 0, x: 12 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.45, delay: 0.14, ease: MOTION.easeOutExpo }}
-            style={cardStyle}
+            className={`rounded-[18px] p-4 sm:p-5 ${mobilePartner === 'B' ? 'block' : 'hidden lg:block'}`}
+            style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--bdr-med)',
+            }}
           >
-            <span className="font-mono-num" style={labelStyle}>PARTNER B · 乙方生辰</span>
-            <BirthForm hideSubmit onSubmit={() => {}} onFormSave={setFormB} />
+            <div className="flex items-center justify-between gap-2 mb-3">
+              <span className="font-mono-num" style={{ ...labelStyle, marginBottom: 0, color: 'var(--ke)' }}>PARTNER B · 乙方生辰</span>
+              {readyB && (
+                <span className="text-[11px] font-mono-num" style={{ color: 'var(--lu)' }}>✓ 已就绪</span>
+              )}
+            </div>
+            <BirthForm embedded hideSubmit onSubmit={() => {}} onFormSave={setFormB} />
           </motion.div>
         </div>
 
         {/* 操作按钮组 */}
-        <div className="flex flex-wrap items-center justify-center gap-3 mb-8">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-2.5 sm:gap-3 mb-7 sm:mb-8">
           <motion.button
             type="button"
-            whileHover={analyzing ? {} : { y: -1 }}
             whileTap={analyzing ? {} : { scale: 0.97 }}
             onClick={() => runAnalysis()}
             disabled={analyzing}
-            className="btn-primary px-9 py-3.5"
+            className="btn-primary px-9 py-3.5 w-full sm:w-auto"
           >
             {analyzing ? '正在推演双盘…' : '开始合盘 AI 分析'}
           </motion.button>
           <motion.button
             type="button"
-            whileHover={{ y: -1 }}
             whileTap={{ scale: 0.97 }}
             onClick={handlePreviewDualCharts}
-            className="btn-ghost py-3.5 px-6"
+            className="btn-ghost py-3.5 px-6 w-full sm:w-auto"
           >
             仅生成双盘四化对照矩阵
           </motion.button>
@@ -315,7 +408,7 @@ export default function HemingPage() {
               transition={{ duration: 0.38, ease: MOTION.easeOutExpo }}
               style={{ ...cardStyle, marginBottom: '24px' }}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3" style={{ borderBottom: '1px solid var(--bdr)' }}>
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-3.5 pb-3" style={{ borderBottom: '1px solid var(--bdr)' }}>
                 <div>
                   <div className="label-section">SYNASTRY MATRIX</div>
                   <h2 className="font-serif-cn text-lg font-semibold" style={{ color: 'var(--tx-0)' }}>
@@ -323,9 +416,34 @@ export default function HemingPage() {
                   </h2>
                 </div>
                 <span className="text-xs font-mono-num" style={{ color: 'var(--tx-2)' }}>
-                  悬停甲方宫位 → 实时高亮乙方四化落宫（当前：{activePalaceA ? `${activePalaceA.name}·${STEMS[activePalaceA.stem]}干` : '—'}）
+                  轻点甲方宫位 → 实时高亮乙方四化落宫（当前：{activePalaceA ? `${activePalaceA.name}·${STEMS[activePalaceA.stem]}干` : '—'}）
                 </span>
               </div>
+
+              {/* 移动端即时飞星落宫摘要条（无需下滚即可立见甲方飞入乙方落点） */}
+              {activePalaceA && resonanceList.length > 0 && (
+                <div
+                  className="mb-4 px-3 py-2.5 rounded-xl flex flex-wrap items-center gap-1.5"
+                  style={{ background: 'var(--bg-1)', border: '1px solid var(--bdr)' }}
+                >
+                  <span className="text-[11px] font-mono-num mr-1" style={{ color: 'var(--tx-2)' }}>
+                    甲方{activePalaceA.name}（{STEMS[activePalaceA.stem]}干）飞入乙方：
+                  </span>
+                  {resonanceList.map((item) => (
+                    <span
+                      key={`${item.star}-${item.label}`}
+                      className="text-[11px] font-mono-num px-2 py-0.5 rounded-md"
+                      style={{
+                        color: item.color,
+                        background: `color-mix(in srgb, ${item.color} 11%, transparent)`,
+                        border: `1px solid color-mix(in srgb, ${item.color} 35%, transparent)`,
+                      }}
+                    >
+                      {item.star}{item.label.replace('化', '')}→{item.targetName.replace('宫', '')}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {/* 甲方十二宫 */}
@@ -357,7 +475,6 @@ export default function HemingPage() {
                               className="absolute inset-0 rounded-[11px] pointer-events-none"
                               style={{
                                 background: 'var(--ac-bg)',
-                                border: '1px solid var(--ac)',
                               }}
                             />
                           )}
@@ -509,46 +626,45 @@ export default function HemingPage() {
                   '哪方面最容易产生矛盾？',
                   '财运是否互补？',
                 ].map(q => (
-                  <motion.button
-                    key={q}
-                    type="button"
-                    whileHover={analyzing ? {} : { y: -1 }}
-                    whileTap={analyzing ? {} : { scale: 0.96 }}
-                    onClick={() => { setQuestion(q); runAnalysis(q); }}
-                    disabled={analyzing}
-                    className="text-xs px-3.5 py-1.5 rounded-full border transition-colors hover:border-[var(--ac)]"
-                    style={{
-                      borderColor: 'var(--bdr-med)',
-                      color: 'var(--tx-2)',
-                      background: 'var(--bg-1)',
-                      opacity: analyzing ? 0.5 : 1,
-                    }}
-                  >
-                    {q}
-                  </motion.button>
-                ))}
-              </div>
+                    <motion.button
+                      key={q}
+                      type="button"
+                      whileTap={analyzing ? {} : { scale: 0.96 }}
+                      onClick={() => { setQuestion(q); runAnalysis(q); }}
+                      disabled={analyzing}
+                      className="text-xs min-h-[38px] px-3.5 py-2 rounded-full border transition-colors hover:border-[var(--ac)] active:bg-[var(--ac-bg)]"
+                      style={{
+                        borderColor: 'var(--bdr-med)',
+                        color: 'var(--tx-1)',
+                        background: 'var(--bg-1)',
+                        opacity: analyzing ? 0.5 : 1,
+                      }}
+                    >
+                      {q}
+                    </motion.button>
+                  ))}
+                </div>
 
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={question}
-                  onChange={e => setQuestion(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter' && !analyzing) runAnalysis(question || undefined); }}
-                  placeholder="继续追问，如：哪几年是两人感情关键期？"
-                  disabled={analyzing}
-                  className="input-base text-sm flex-1"
-                />
-                <motion.button
-                  type="button"
-                  whileTap={analyzing ? {} : { scale: 0.96 }}
-                  onClick={() => runAnalysis(question || undefined)}
-                  disabled={analyzing}
-                  className="btn-primary px-6"
-                >
-                  {analyzing ? '推演中…' : '继续追问'}
-                </motion.button>
-              </div>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={question}
+                    onChange={e => setQuestion(e.target.value)}
+                    onKeyDown={e => { if (e.key === 'Enter' && !analyzing) runAnalysis(question || undefined); }}
+                    placeholder="继续追问，如：哪几年是两人感情关键期？"
+                    disabled={analyzing}
+                    className="input-base text-base sm:text-sm flex-1"
+                  />
+                  <motion.button
+                    type="button"
+                    whileTap={analyzing ? {} : { scale: 0.96 }}
+                    onClick={() => runAnalysis(question || undefined)}
+                    disabled={analyzing}
+                    className="btn-primary px-6 w-full sm:w-auto"
+                  >
+                    {analyzing ? '推演中…' : '继续追问'}
+                  </motion.button>
+                </div>
             </motion.div>
           )}
         </AnimatePresence>

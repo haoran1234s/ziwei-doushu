@@ -245,8 +245,9 @@ export function ReadingProgressBar() {
   return (
     <motion.div
       aria-hidden="true"
-      className="fixed top-14 left-0 right-0 h-[2px] z-40 pointer-events-none origin-left no-print"
+      className="fixed left-0 right-0 h-[2px] z-40 pointer-events-none origin-left no-print"
       style={{
+        top: 'calc(56px + var(--safe-top))',
         scaleX,
         background: 'var(--ac)',
         opacity: 0.85,
